@@ -156,9 +156,12 @@ def test_take_page_renders_images_and_variable_options(client, app):
     assert "questionImageWrap" in html
 
 
-def test_seed_database_backfills_missing_builtin_assessment_images(app):
+def test_seed_database_backfills_missing_builtin_assessment_images(client, app):
     with app.app_context():
         seed_database(force=True)
+        assessment_id = Assessment.query.filter_by(
+            title="Cellusys Aptitude Assessment"
+        ).first().id
         question_with_option_images = Question.query.filter_by(
             order_num=1
         ).first()
@@ -183,6 +186,13 @@ def test_seed_database_backfills_missing_builtin_assessment_images(app):
             "q1_opt3_green_pepper.jpg",
         ]
         assert question_with_question_image.question_image == "q3_question.jpg"
+
+    uid = _make_student(app)
+    _login(client, uid)
+    resp = client.get(f"/student/assessment/{assessment_id}/take")
+    assert resp.status_code == 200
+    assert "/static/images/assessment/q3_question.jpg" in resp.get_data(as_text=True)
+    assert client.get("/static/images/assessment/q3_question.jpg").status_code == 200
 
 
 def test_nullable_correct_answer_excluded_from_scoring(client, app):

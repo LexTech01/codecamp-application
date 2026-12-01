@@ -296,7 +296,7 @@ def seed_database(force=False):
         images_updated = False
         for order_num, item in enumerate(PUZZLE_QUESTIONS, start=1):
             question = existing_questions.get(order_num)
-            if not question or question.question_text != item["text"]:
+            if not question:
                 continue
 
             expected_question_image = item.get("question_image")
