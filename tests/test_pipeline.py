@@ -7,7 +7,7 @@ def test_can_advance_valid(pipeline):
     assert pipeline.can_advance("under_review", "test_invited")
     assert pipeline.can_advance("test_invited", "test_completed")
     assert pipeline.can_advance("test_completed", "interview_scheduled")
-    assert pipeline.can_advance("test_completed", "accepted")
+    assert not pipeline.can_advance("test_completed", "accepted")
     assert pipeline.can_advance("interview_scheduled", "interview_completed")
     assert pipeline.can_advance("interview_scheduled", "accepted")
     assert pipeline.can_advance("interview_scheduled", "accepted")

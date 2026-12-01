@@ -14,118 +14,38 @@ Cellusys Admin{% endblock %} {% block sidebar %}{% include
 {% set col_labels = { 'new':'New Applicants','test':'Test Stage',
 'interview':'Interview Stage','accepted':'Accepted','rejected':'Rejected', } %}
 
-<div
-  class="kanban-board"
-  data-readonly="true"
-  style="display: grid; gap: 16px; min-height: 60vh"
->
+<div class="kanban-board" data-readonly="true">
   {% for key in kanban_keys %}
-  <div
-    class="kanban-column"
-    data-column="{{ key }}"
-    style="
-      background: var(--bg-secondary);
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border-color);
-      display: flex;
-      flex-direction: column;
-      min-height: 400px;
-    "
-  >
-    <div
-      class="kanban-column-header"
-      style="
-        padding: 16px;
-        border-bottom: 1px solid var(--border-color);
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      "
-    >
+  <div class="kanban-column" data-column="{{ key }}">
+    <div class="kanban-column-header">
       <i
         class="fa-solid {{ col_config[key]['icon'] }}"
         style="color:{{ col_config[key]['color'] }};font-size:1.1rem"
       ></i>
-      <span
-        class="kanban-column-title"
-        style="font-weight: 600; font-size: 0.9rem; flex: 1"
-        >{{ col_labels[key] }}</span
-      >
-      <span
-        class="kanban-count"
-        style="background:{{ col_config[key]['color'] }};color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700"
-        >{{ columns[key]|length }}</span
-      >
+      <span class="kanban-column-title">{{ col_labels[key] }}</span>
+      <span class="kanban-count">{{ columns[key]|length }}</span>
     </div>
-    <div
-      class="kanban-cards"
-      style="
-        flex: 1;
-        padding: 12px;
-        overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      "
-    >
+    <div class="kanban-cards">
       {% for app in columns[key] %}
       <a
         class="kanban-card"
         data-app-id="{{ app.id }}"
         href="{{ url_for('admin.applicant_detail', app_id=app.id) }}"
-        style="
-          background: var(--bg-primary);
-          border: 1px solid var(--border-color);
-          border-radius: var(--radius-md);
-          padding: 14px;
-          cursor: pointer;
-          transition: all var(--transition);
-          text-decoration: none;
-          display: block;
-        "
       >
-        <div
-          style="
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 8px;
-          "
-        >
-          <div
-            style="
-              width: 30px;
-              height: 30px;
-              border-radius: 50%;
-              background: var(--nav-gradient);
-              color: #fff;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              font-weight: 700;
-              font-size: 0.75rem;
-              flex-shrink: 0;
-            "
-          >
+        <div class="kanban-card-person">
+          <div class="kanban-avatar">
             {{ app.user.full_name[:2]|upper }}
           </div>
-          <div
-            class="kanban-card-name"
-            style="font-weight: 600; font-size: 0.85rem; line-height: 1.2"
-          >
+          <div class="kanban-card-name">
             {{ app.user.full_name }}
           </div>
         </div>
-        <div
-          class="kanban-card-meta"
-          style="display: flex; flex-wrap: wrap; gap: 6px"
-        >
-          <span class="badge badge-muted" style="font-size: 0.7rem"
+        <div class="kanban-card-meta">
+          <span class="badge badge-muted"
             >{{ app.field_of_study or '—' }}</span
           >
           {% if app.test_score %}<span
             class="badge badge-info"
-            style="font-size: 0.7rem"
             >{{ app.test_score }}%</span
           >{% endif %}
         </div>
@@ -135,20 +55,4 @@ Cellusys Admin{% endblock %} {% block sidebar %}{% include
   </div>
   {% endfor %}
 </div>
-<style>
-  .kanban-board {
-    grid-template-columns: repeat(5, 1fr);
-  }
-  @media (max-width: 1100px) {
-    .kanban-board {
-      grid-template-columns: repeat(2, 1fr);
-      min-height: 0;
-    }
-  }
-  @media (max-width: 600px) {
-    .kanban-board {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
 {% endblock %}

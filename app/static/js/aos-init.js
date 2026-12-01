@@ -10,5 +10,9 @@ document.addEventListener("DOMContentLoaded", () => {
       once: false,
       mirror: true,
     });
+  } else {
+    document.querySelectorAll("[data-aos]").forEach((element) => {
+      element.classList.add("aos-animate");
+    });
   }
 });

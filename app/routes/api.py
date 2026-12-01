@@ -1,7 +1,7 @@
 """JSON API endpoints for AJAX interactions."""
 import json
 from datetime import datetime, timedelta, timezone
-from flask import Blueprint, request, jsonify, url_for
+from flask import Blueprint, request, jsonify, url_for, current_app
 from flask_login import login_required, current_user
 from app import db, limiter
 from app.models.application import Application
@@ -13,8 +13,101 @@ from app.utils import outbox
 from app.utils.helpers import calculate_score
 from app.utils.email import send_mail
 from app.utils.sheets import sync_passed_applicant
+from app.utils.webpush import enqueue_push
+from app.utils.webpush import endpoint_hash, is_push_configured, valid_push_endpoint
+from app.models.push_subscription import PushSubscription
+import base64
+import binascii
+import re
 
 api_bp = Blueprint("api", __name__)
+
+_BASE64URL = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def _valid_push_key(value, expected_length):
+    if not isinstance(value, str) or not _BASE64URL.fullmatch(value):
+        return False
+    try:
+        decoded = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
+    except (binascii.Error, ValueError):
+        return False
+    return len(decoded) == expected_length
+
+
+@api_bp.route("/push/config")
+@login_required
+def push_config():
+    enabled = is_push_configured()
+    return jsonify({
+        "enabled": enabled,
+        "public_key": current_app.config["VAPID_PUBLIC_KEY"] if enabled else "",
+        "subscription_count": PushSubscription.query.filter_by(
+            user_id=current_user.id
+        ).count(),
+    })
+
+
+@api_bp.route("/push/subscriptions", methods=["POST"])
+@login_required
+@limiter.limit("30 per hour")
+def save_push_subscription():
+    if not is_push_configured():
+        return jsonify({"error": "Browser push is not configured on this server."}), 503
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "A subscription object is required."}), 400
+    endpoint = data.get("endpoint")
+    keys = data.get("keys")
+    if not valid_push_endpoint(endpoint):
+        return jsonify({"error": "The browser push endpoint is invalid."}), 400
+    if not isinstance(keys, dict):
+        return jsonify({"error": "Subscription keys are required."}), 400
+    p256dh = keys.get("p256dh")
+    auth = keys.get("auth")
+    if not _valid_push_key(p256dh, 65) or not _valid_push_key(auth, 16):
+        return jsonify({"error": "The browser push keys are invalid."}), 400
+
+    hashed_endpoint = endpoint_hash(endpoint)
+    subscription = PushSubscription.query.filter_by(endpoint_hash=hashed_endpoint).first()
+    now = datetime.now(timezone.utc)
+    if subscription is not None and subscription.user_id != current_user.id:
+        return jsonify({"error": "This browser subscription is already in use."}), 409
+    if subscription is None:
+        subscription = PushSubscription(
+            user_id=current_user.id,
+            endpoint=endpoint,
+            endpoint_hash=hashed_endpoint,
+            p256dh=p256dh,
+            auth=auth,
+            created_at=now,
+        )
+        db.session.add(subscription)
+    else:
+        subscription.endpoint = endpoint
+        subscription.p256dh = p256dh
+        subscription.auth = auth
+    subscription.updated_at = now
+    db.session.commit()
+    return jsonify({"success": True})
+
+
+@api_bp.route("/push/subscriptions", methods=["DELETE"])
+@login_required
+@limiter.limit("30 per hour")
+def remove_push_subscription():
+    data = request.get_json(silent=True)
+    endpoint = data.get("endpoint") if isinstance(data, dict) else None
+    if not valid_push_endpoint(endpoint):
+        return jsonify({"error": "The browser push endpoint is invalid."}), 400
+    subscription = PushSubscription.query.filter_by(
+        endpoint_hash=endpoint_hash(endpoint),
+        user_id=current_user.id,
+    ).first()
+    if subscription is not None:
+        db.session.delete(subscription)
+        db.session.commit()
+    return jsonify({"success": True})
 
 
 def _interviewee_can_book():
@@ -36,6 +129,13 @@ def _local_now():
     """Current wall-clock time (slots are stored in the app's local time — UTC)."""
     now = datetime.now(timezone.utc)
     return now.date(), now.time().replace(tzinfo=None)
+
+
+def _available_interview_slots_query():
+    return InterviewSlot.query.filter(
+        InterviewSlot.is_available.is_(True),
+        ~InterviewSlot.booking.has(InterviewBooking.status != "cancelled"),
+    )
 
 
 @api_bp.route("/notifications")
@@ -176,7 +276,23 @@ def submit_assessment(assessment_id):
         app_record.last_test_attempt_date = datetime.now(timezone.utc)
 
         details = f"Score: {score}% (Attempt {app_record.test_attempts if app_record else 1})"
-        if attempt.passed:
+        if not attempt.passed and app_record.test_attempts >= MAX_TEST_ATTEMPTS:
+            app_record.pipeline_stage = "rejected"
+            app_record.status = "rejected"
+            app_record.rejection_reason = "Not selected after three unsuccessful aptitude test attempts."
+            app_record.can_reapply = False
+            app_record.version += 1
+            outbox.transition(
+                current_user.id,
+                action="application_rejected",
+                details=details,
+                title="Application Rejected",
+                message="You have used all aptitude test attempts without passing.",
+                link=url_for("student.dashboard"),
+                push=True,
+                dedupe_key=f"student-test-rejection:{app_record.id}",
+            )
+        elif attempt.passed:
             app_record.pipeline_stage = "test_completed"
             app_record.status = "test_completed"
             outbox.transition(
@@ -186,6 +302,8 @@ def submit_assessment(assessment_id):
                 title="Test Passed!",
                 message=f"You scored {score}%. Interview scheduling is now available.",
                 link=url_for("student.interview_schedule"),
+                push=True,
+                dedupe_key=f"student-test-passed:{attempt.id}",
             )
         elif timed_out:
             app_record.pipeline_stage = "test_completed"
@@ -197,6 +315,8 @@ def submit_assessment(assessment_id):
                 title="Test Time Expired",
                 message=f"Your time for the test ran out. You scored {score}%. You can retake the test.",
                 link=url_for("student.assessment_list"),
+                push=True,
+                dedupe_key=f"student-test-timeout:{attempt.id}",
             )
         else:
             app_record.pipeline_stage = "test_completed"
@@ -208,6 +328,8 @@ def submit_assessment(assessment_id):
                 title="Test Completed",
                 message=f"You scored {score}%. Minimum pass score is {assessment.pass_score}%. You can retake the test.",
                 link=url_for("student.assessment_list"),
+                push=True,
+                dedupe_key=f"student-test-failed:{attempt.id}",
             )
     else:
         outbox.log(
@@ -216,9 +338,18 @@ def submit_assessment(assessment_id):
             f"Score: {score}% (Attempt {app_record.test_attempts if app_record else 1})",
         )
     db.session.commit()
-
     if app_record and attempt.passed:
         sync_passed_applicant(app_record, current_user, passed=True)
+
+    push_notification_ids = [
+        notification.id
+        for notification in Notification.query.filter(
+            Notification.user_id == current_user.id,
+            Notification.push_status == "pending",
+        ).all()
+    ]
+    if push_notification_ids:
+        enqueue_push(push_notification_ids)
 
     return jsonify({
         "success": True,
@@ -235,16 +366,13 @@ def available_dates():
     if not _interviewee_can_book():
         return jsonify({"error": "Interview not available until the assessment is passed."}), 403
     today, current_time = _local_now()
-    end = today + timedelta(days=30)
-    slots = InterviewSlot.query.filter(
-        InterviewSlot.slot_date >= today,
-        InterviewSlot.slot_date <= end,
-        InterviewSlot.is_available == True,
+    slots = _available_interview_slots_query().filter(
+        InterviewSlot.slot_date >= today
     ).all()
     dates = sorted({
         s.slot_date.isoformat()
         for s in slots
-        if not s.booking and (s.slot_date != today or s.start_time > current_time)
+        if s.slot_date != today or s.start_time > current_time
     })
     return jsonify({"dates": dates})
 
@@ -256,11 +384,9 @@ def slots_for_date(date_str):
         return jsonify({"error": "Interview not required until the assessment is passed."}), 403
     today, current_time = _local_now()
     slot_date = datetime.strptime(date_str, "%Y-%m-%d").date()
-    slots = InterviewSlot.query.filter_by(slot_date=slot_date, is_available=True).all()
+    slots = _available_interview_slots_query().filter_by(slot_date=slot_date).all()
     available = []
     for s in slots:
-        if s.booking:
-            continue
         if s.slot_date == today and s.start_time <= current_time:
             continue
         available.append({
@@ -295,9 +421,18 @@ def book_interview():
 
     # Cancel any other active booking the user currently holds (frees its slot).
     existing = InterviewBooking.query.filter_by(user_id=current_user.id, status="scheduled").first()
+    admin_notices = []
     if existing:
         existing.status = "cancelled"
         existing.slot.is_available = True
+        old_slot = existing.slot
+        admin_notices.append(outbox.notify(
+            old_slot.interviewer_id,
+            "Interview Booking Changed",
+            f"An interview booking for {old_slot.formatted_date} at {old_slot.formatted_time} was changed.",
+            url_for("admin.interviews"),
+            push=True,
+        ))
 
     # Reuse the slot's existing booking row (it may be a cancelled one) instead
     # of inserting a new row — slot_id is UNIQUE, so a new row would raise
@@ -318,19 +453,24 @@ def book_interview():
         app_record.status = "interview_scheduled"
         app_record.updated_at = datetime.now(timezone.utc)
 
-    outbox.notify(
+    db.session.flush()
+    student_notification = outbox.notify(
         current_user.id,
         "Interview Scheduled",
         f"Your interview is booked for {slot.formatted_date} at {slot.formatted_time}.",
+        push=True,
+        dedupe_key=f"interview-scheduled:{booking.id}:{datetime.now(timezone.utc).isoformat()}",
     )
-    outbox.notify(
+    admin_notices.append(outbox.notify(
         slot.interviewer_id,
         "Interview Booked",
-        f"{current_user.full_name} ({current_user.email}) booked {slot.formatted_date} at {slot.formatted_time}.",
+        f"An interview was booked for {slot.formatted_date} at {slot.formatted_time}.",
         url_for("admin.interviews"),
-    )
+        push=True,
+    ))
     outbox.log(current_user.id, "interview_booked", f"Slot {slot_id}")
     db.session.commit()
+    enqueue_push([notice.id for notice in admin_notices] + [student_notification.id])
     send_mail(
         recipient=current_user.email,
         subject="Cellusys CodeCamp — Interview Confirmed",
@@ -367,14 +507,33 @@ def cancel_interview(booking_id):
     if booking.slot:
         booking.slot.is_available = True
         slot_info = (booking.slot.formatted_date, booking.slot.formatted_time)
+        admin_notice = outbox.notify(
+            booking.slot.interviewer_id,
+            "Interview Cancelled",
+            f"An interview booking for {slot_info[0]} at {slot_info[1]} was cancelled.",
+            url_for("admin.interviews"),
+            push=True,
+        )
     else:
         slot_info = None
+        admin_notice = None
     app_record = Application.query.filter_by(user_id=current_user.id).first()
     if app_record and app_record.pipeline_stage in ("interview_scheduled", "interview_completed"):
         app_record.pipeline_stage = "test_completed"
         app_record.status = "test_completed"
         app_record.updated_at = datetime.now(timezone.utc)
     db.session.commit()
+    student_cancel_notice = outbox.notify(
+        current_user.id,
+        "Interview Cancelled",
+        "Your interview booking has been cancelled.",
+        url_for("student.interview_schedule"),
+        push=True,
+        dedupe_key=f"student-interview-cancelled:{booking.id}:{datetime.now(timezone.utc).isoformat()}",
+    )
+    db.session.commit()
+    if admin_notice is not None:
+        enqueue_push([admin_notice.id, student_cancel_notice.id])
     if slot_info:
         send_mail(
             recipient=current_user.email,

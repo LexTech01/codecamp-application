@@ -5,6 +5,7 @@ from app import db
 from app.models.application import Application
 from app.models.interview import InterviewSlot, InterviewBooking
 from app.models.outbound_message import OutboundMessage
+from app.models.notification import Notification
 from app.models.user import User
 from app.tasks.reminders import run_due_reminders
 
@@ -150,3 +151,57 @@ def test_inactive_user_gets_no_reminder(app):
         _make_booking(admin_id, student_id, _now() + timedelta(hours=25))
         assert run_due_reminders.run()["interview_reminder_24h"] == 0
         assert _messages() == []
+
+
+def test_approved_interview_gets_deduplicated_admin_reminder(app):
+    with app.app_context():
+        admin_id = _make_user(app, "approved-admin@rem.com", role="admin")
+        student_id = _make_user(app, "approved-student@rem.com")
+        _make_booking(
+            admin_id,
+            student_id,
+            _now() + timedelta(hours=24),
+            status="approved",
+        )
+
+        report = run_due_reminders.run()
+        assert report["admin_interview_reminder_24h"] == 1
+        notice = Notification.query.filter_by(
+            user_id=admin_id,
+            title="Interview Reminder",
+        ).one()
+        assert "scheduled for" in notice.message
+
+        second = run_due_reminders.run()
+        assert second["admin_interview_reminder_24h"] == 0
+        assert Notification.query.filter_by(
+            user_id=admin_id,
+            title="Interview Reminder",
+        ).count() == 1
+
+
+def test_pending_review_reminder_is_sent_once_per_admin_per_day(app):
+    with app.app_context():
+        admin_id = _make_user(app, "review-admin@rem.com", role="admin")
+        student_id = _make_user(app, "review-student@rem.com")
+        db.session.add(Application(
+            user_id=student_id,
+            is_submitted=True,
+            pipeline_stage="under_review",
+        ))
+        db.session.commit()
+
+        first = run_due_reminders.run()
+        assert first["admin_pending_review"] == 1
+        notice = Notification.query.filter_by(
+            user_id=admin_id,
+            title="Admissions Review Reminder",
+        ).one()
+        assert "1 application is awaiting review." == notice.message
+
+        second = run_due_reminders.run()
+        assert second["admin_pending_review"] == 0
+        assert Notification.query.filter_by(
+            user_id=admin_id,
+            title="Admissions Review Reminder",
+        ).count() == 1

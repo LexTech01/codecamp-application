@@ -11,7 +11,7 @@
       <span>Cellusys Admin</span>
     </a>
   </div>
-  <nav class="sidebar-nav">
+  <nav class="sidebar-nav" aria-label="Admin navigation">
     <a
       href="{{ url_for('admin.dashboard') }}"
       class="sidebar-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}"

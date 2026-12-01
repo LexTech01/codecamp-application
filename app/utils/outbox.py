@@ -8,9 +8,12 @@ routes and lets several side effects share one transaction.
 Email is a separate concern: see :mod:`app.utils.email` (the single remote
 seam) and :mod:`app.utils.messaging` (idempotent claims for scheduled sends).
 """
+from datetime import datetime, timezone
+
 from app import db
 from app.models.activity import ActivityLog
 from app.models.notification import Notification
+from app.utils.webpush import is_push_configured
 
 
 def log(user_id, action, details=None):
@@ -18,14 +21,24 @@ def log(user_id, action, details=None):
     db.session.add(ActivityLog(user_id=user_id, action=action, details=details))
 
 
-def notify(user_id, title, message, link=None):
+def notify(user_id, title, message, link=None, *, push=False, dedupe_key=None):
     """Append a notification row to the session."""
-    notif = Notification(user_id=user_id, title=title, message=message, link=link)
+    push_requested = bool(push and is_push_configured())
+    notif = Notification(
+        user_id=user_id,
+        title=title,
+        message=message,
+        link=link,
+        dedupe_key=dedupe_key,
+        push_requested=push_requested,
+        push_status="pending" if push_requested else "not_requested",
+        push_updated_at=datetime.now(timezone.utc) if push_requested else None,
+    )
     db.session.add(notif)
     return notif
 
 
-def transition(user_id, *, action, details=None, title=None, message=None, link=None):
+def transition(user_id, *, action, details=None, title=None, message=None, link=None, push=False, dedupe_key=None):
     """Record one pipeline transition: an audit entry plus an optional notice.
 
     Appends the audit log for ``action`` and, when ``title``/``message`` are
@@ -33,4 +46,5 @@ def transition(user_id, *, action, details=None, title=None, message=None, link=
     """
     log(user_id, action, details)
     if title or message:
-        notify(user_id, title, message, link)
+        return notify(user_id, title, message, link, push=push, dedupe_key=dedupe_key)
+    return None

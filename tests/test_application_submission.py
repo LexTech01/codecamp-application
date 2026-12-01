@@ -3,6 +3,7 @@ from datetime import date
 
 from app import db
 from app.models.application import Application
+from app.models.notification import Notification
 from app.models.user import User
 
 
@@ -84,6 +85,33 @@ def test_application_submission_validates_and_derives_age(client, app):
         assert application.pipeline_stage == "test_invited"
         assert application.age == expected_age
         assert user.email == "application@test.com"
+
+
+def test_application_submission_notifies_active_admins(client, app):
+    user_id = _create_student(app)
+    with app.app_context():
+        admin = User(
+            email="submission-admin@test.com",
+            first_name="Admin",
+            last_name="Reviewer",
+            role="admin",
+        )
+        admin.set_password("password")
+        db.session.add(admin)
+        db.session.commit()
+        admin_id = admin.id
+    _login(client, user_id)
+
+    response = client.post("/student/application", data=_complete_application())
+
+    assert response.status_code == 302
+    with app.app_context():
+        notice = Notification.query.filter_by(
+            user_id=admin_id,
+            title="New Application",
+        ).one()
+        assert notice.message == "A new application has been submitted for review."
+        assert notice.link.startswith("/admin/applicants/")
 
 
 def test_application_rejects_unverified_email_change(client, app):

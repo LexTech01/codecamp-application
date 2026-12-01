@@ -5,11 +5,25 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".faq-question").forEach((btn) => {
     btn.addEventListener("click", () => {
       const item = btn.closest(".faq-item");
-      const isOpen = item && item.classList.contains("open");
+      if (!item) return;
+
+      const isOpen = item.classList.contains("open");
       document
         .querySelectorAll(".faq-item.open")
-        .forEach((el) => el.classList.remove("open"));
-      if (item && !isOpen) item.classList.add("open");
+        .forEach((el) => {
+          el.classList.remove("open");
+          const question = el.querySelector(".faq-question");
+          const answer = el.querySelector(".faq-answer");
+          if (question) question.setAttribute("aria-expanded", "false");
+          if (answer) answer.setAttribute("aria-hidden", "true");
+        });
+
+      if (!isOpen) {
+        item.classList.add("open");
+        btn.setAttribute("aria-expanded", "true");
+        const answer = item.querySelector(".faq-answer");
+        if (answer) answer.setAttribute("aria-hidden", "false");
+      }
     });
   });
 
@@ -37,6 +51,10 @@ document.addEventListener("DOMContentLoaded", () => {
     let activeIndex = 0;
     let pointerStart = null;
     let suppressClick = false;
+    let autoplayTimer = null;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
 
     const updateCarousel = () => {
       const firstSlideOffset = slides[0].offsetLeft;
@@ -55,17 +73,39 @@ document.addEventListener("DOMContentLoaded", () => {
 
       currentCount.textContent = String(activeIndex + 1).padStart(2, "0");
       totalCount.textContent = String(slides.length).padStart(2, "0");
-      previousButton.disabled = activeIndex === 0;
-      nextButton.disabled = activeIndex === slides.length - 1;
+      previousButton.disabled = false;
+      nextButton.disabled = false;
     };
 
     const goToSlide = (index) => {
-      activeIndex = Math.max(0, Math.min(index, slides.length - 1));
+      activeIndex = (index + slides.length) % slides.length;
       updateCarousel();
     };
 
-    previousButton.addEventListener("click", () => goToSlide(activeIndex - 1));
-    nextButton.addEventListener("click", () => goToSlide(activeIndex + 1));
+    const stopAutoplay = () => {
+      if (!autoplayTimer) return;
+      window.clearInterval(autoplayTimer);
+      autoplayTimer = null;
+    };
+
+    const startAutoplay = () => {
+      if (reducedMotion || slides.length < 2 || autoplayTimer) return;
+      autoplayTimer = window.setInterval(() => {
+        goToSlide(activeIndex + 1);
+      }, 4000);
+    };
+
+    previousButton.addEventListener("click", () => {
+      goToSlide(activeIndex - 1);
+    });
+    nextButton.addEventListener("click", () => {
+      goToSlide(activeIndex + 1);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopAutoplay();
+      else startAutoplay();
+    });
 
     viewport.addEventListener("keydown", (event) => {
       if (event.target.closest("a, button, input, select, textarea")) return;
@@ -114,5 +154,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     window.addEventListener("resize", updateCarousel, { passive: true });
     updateCarousel();
+    startAutoplay();
   });
 });

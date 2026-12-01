@@ -19,7 +19,8 @@ Admin{% endblock %} {% block sidebar %}{% include "partials/sidebar_admin.html"
   {% for a in assessments %}
   <div class="card col-6" style="position: relative; overflow: hidden">
     <div
-      style="position:absolute;top:0;left:0;right:0;height:4px;background:{% if a.is_active %}var(--success){% else %}var(--text-muted){% endif %}"
+      class="assessment-status-rule{% if a.is_active %} is-active{% endif %}"
+      aria-hidden="true"
     ></div>
     <div
       style="

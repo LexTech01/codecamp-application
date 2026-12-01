@@ -39,6 +39,12 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: "mailto:hello@cellusyscodecamp.com"
       - key: SENTRY_DSN
         sync: false
       # Render Free has no free background-worker instances, so the Celery

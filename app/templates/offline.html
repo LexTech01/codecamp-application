@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Offline - Cellusys CodeCamp{% endblock %}
+{% block body %}
+<main class="offline-page">
+  <section class="offline-card" aria-labelledby="offline-title">
+    <img src="{{ url_for('static', filename='images/icon-192.png') }}" alt="" width="96" height="96" />
+    <h1 id="offline-title">You’re offline</h1>
+    <p>Reconnect to use applications, assessments, interviews, and account features.</p>
+    <button type="button" class="btn btn-primary" onclick="window.location.reload()">Try again</button>
+  </section>
+</main>
+<style>
+  .offline-page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  .offline-card {
+    width: min(420px, 100%);
+    text-align: center;
+  }
+  .offline-card img {
+    margin: 0 auto 18px;
+  }
+  .offline-card h1 {
+    margin-bottom: 10px;
+  }
+  .offline-card p {
+    margin-bottom: 22px;
+  }
+</style>
+{% endblock %}

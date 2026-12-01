@@ -165,6 +165,11 @@ class Config:
     RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
     EMAIL_FROM = os.environ.get("EMAIL_FROM", "noreply@cellusys.com")
 
+    # Browser push for admins and students (private key remains server-side).
+    VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
+    VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
+    VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:hello@cellusyscodecamp.com")
+
     # Redis
     _redis_url = os.environ.get("REDIS_URL")
     REDIS_URL = _redis_url or "redis://localhost:6379/0"

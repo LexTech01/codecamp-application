@@ -506,6 +506,7 @@ h6 {
 
 .main-content {
   flex: 1;
+  min-width: 0;
   margin-left: var(--sidebar-width);
   padding: 32px;
   min-height: 100vh;

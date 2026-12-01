@@ -1,21 +1,18 @@
 {% extends "dashboard_layout.html" %} {% block title %}Announcements — Cellusys
 Admin{% endblock %} {% block sidebar %}{% include "partials/sidebar_admin.html"
 %}{% endblock %} {% block content %}
-<div class="page-header" style="margin-bottom: 16px">
-  <h1 style="font-size: 1.4rem">
+<div class="page-header">
+  <h1>
     <i
       class="fa-solid fa-bullhorn"
       style="margin-right: 10px; color: var(--warning)"
     ></i>
     Manage Announcements
   </h1>
-  <p style="font-size: 0.85rem; margin: 0">Publish updates for all students.</p>
+  <p>Publish updates for all students.</p>
 </div>
 
-<div
-  class="ann-split"
-  style="display: grid; gap: 20px; height: calc(100vh - 180px)"
->
+<div class="ann-split">
   <div
     class="card"
     style="display: flex; flex-direction: column; padding: 0; overflow: hidden"
@@ -32,13 +29,7 @@ Admin{% endblock %} {% block sidebar %}{% include "partials/sidebar_admin.html"
     <form
       method="POST"
       enctype="multipart/form-data"
-      style="
-        padding: 16px 20px 20px;
-        flex: 1;
-        overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-      "
+      style="padding: 16px 20px 20px"
     >
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
       <div class="form-group" style="margin-bottom: 12px">
@@ -55,12 +46,7 @@ Admin{% endblock %} {% block sidebar %}{% include "partials/sidebar_admin.html"
       </div>
       <div
         class="form-group"
-        style="
-          margin-bottom: 12px;
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-        "
+        style="margin-bottom: 12px"
       >
         <label class="form-label" style="font-size: 0.8rem; margin-bottom: 4px"
           >Content</label
@@ -69,7 +55,7 @@ Admin{% endblock %} {% block sidebar %}{% include "partials/sidebar_admin.html"
           name="content"
           class="form-textarea"
           placeholder="Write your announcement..."
-          style="flex: 1; min-height: 0; resize: none"
+          style="min-height: 180px; resize: vertical"
           required
         ></textarea>
       </div>
@@ -116,8 +102,6 @@ Admin{% endblock %} {% block sidebar %}{% include "partials/sidebar_admin.html"
     </div>
     <div
       style="
-        flex: 1;
-        overflow-y: auto;
         padding: 12px 16px 16px;
         display: flex;
         flex-direction: column;
@@ -199,18 +183,4 @@ Admin{% endblock %} {% block sidebar %}{% include "partials/sidebar_admin.html"
     </div>
   </div>
 </div>
-<style>
-  .ann-split {
-    grid-template-columns: 1fr 1.6fr;
-  }
-  @media (max-width: 900px) {
-    .ann-split {
-      grid-template-columns: 1fr;
-      height: auto;
-    }
-    .ann-split .card {
-      max-height: none;
-    }
-  }
-</style>
 {% endblock %}

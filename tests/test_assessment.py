@@ -112,6 +112,14 @@ def test_submit_blocked_after_max_failed_attempts(client, app):
         resp = _submit(client, uid, aid, {"1": 1})  # wrong answer -> failed attempt
         assert resp.status_code == 200
 
+    with app.app_context():
+        application = Application.query.filter_by(user_id=uid).first()
+        assert application.pipeline_stage == "rejected"
+        assert application.status == "rejected"
+        assert application.rejection_reason == "Not selected after three unsuccessful aptitude test attempts."
+        assert application.can_reapply is False
+        assert application.test_attempts == MAX_TEST_ATTEMPTS
+
     resp = _submit(client, uid, aid, {"1": 0})
     assert resp.status_code == 403
 

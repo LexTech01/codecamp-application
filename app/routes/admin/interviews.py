@@ -8,6 +8,7 @@ from app import db
 from app.models.application import Application
 from app.models.interview import InterviewSlot, InterviewBooking
 from app.models.user import User
+from app.models.notification import Notification
 from app.routes.admin import admin_bp
 from app.routes.admin.applicants import _apply_stage_change
 from app.utils.decorators import admin_required
@@ -196,7 +197,12 @@ def update_booking(booking_id):
         if app_record:
             if target != app_record.pipeline_stage:
                 reason = request.form.get("rejection_reason", "").strip()
-                if not _apply_stage_change(app_record, target, rejection_reason=reason):
+                if not _apply_stage_change(
+                    app_record,
+                    target,
+                    rejection_reason=reason,
+                    allow_interview_decision=True,
+                ):
                     flash(
                         f"That outcome is not allowed for this applicant's current stage "
                         f"({app_record.status_label}).",
@@ -216,6 +222,18 @@ def update_booking(booking_id):
         outbox.log(current_user.id, "booking_decision", f"Booking {booking_id} -> {result}")
         try:
             db.session.commit()
+            from app.utils.webpush import enqueue_push
+            push_ids = []
+            if new_status == "approved":
+                push_ids = [
+                    row.id
+                    for row in Notification.query.filter(
+                        Notification.user_id == booking.user_id,
+                        Notification.push_status == "pending",
+                    ).all()
+                ]
+            if push_ids:
+                enqueue_push(push_ids)
             flash(f"{booking.candidate.full_name} marked as {result}.", "success")
         except StaleDataError:
             db.session.rollback()
@@ -249,16 +267,36 @@ def update_booking(booking_id):
             "Interview Approved",
             "Your interview has been approved by an admin.",
             url_for("student.interview_schedule"),
+            push=True,
+            dedupe_key=f"interview-approved:{booking.id}",
         )
     elif new_status == "cancelled":
         if booking.slot:
             booking.slot.is_available = True
         if app_record and app_record.pipeline_stage in ("interview_scheduled", "interview_completed"):
             _apply_stage_change(app_record, "test_completed")
+        outbox.notify(
+            booking.user_id,
+            "Interview Cancelled",
+            "Your interview booking has been cancelled by an admin.",
+            url_for("student.interview_schedule"),
+            push=True,
+            dedupe_key=f"interview-cancelled:{booking.id}:{datetime.now(timezone.utc).isoformat()}",
+        )
 
     outbox.log(current_user.id, "booking_update", f"Booking {booking_id} -> {new_status}")
     try:
         db.session.commit()
+        from app.utils.webpush import enqueue_push
+        push_ids = [
+            row.id
+            for row in Notification.query.filter(
+                Notification.user_id == booking.user_id,
+                Notification.push_status == "pending",
+            ).all()
+        ]
+        if push_ids:
+            enqueue_push(push_ids)
         flash("Booking updated.", "success")
     except StaleDataError:
         db.session.rollback()

@@ -52,7 +52,7 @@ def test_public_pages_render(client, app):
 
     for path in [
         "/", "/gallery", f"/blog/{post_id}", "/auth/login",
-        "/privacy", "/terms",
+        "/privacy", "/terms", "/offline",
     ]:
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} -> {resp.status_code}"
@@ -64,6 +64,24 @@ def test_public_pages_render(client, app):
     assert landing_html.count(b'data-program-slide') == 2
     assert b'aria-label="Previous program"' in landing_html
     assert b'aria-label="Next program"' in landing_html
+
+
+def test_pwa_assets_and_manifest_are_available(client):
+    manifest = client.get("/static/manifest.webmanifest")
+    assert manifest.status_code == 200
+    assert manifest.get_json()["start_url"] == "/"
+    assert manifest.get_json()["scope"] == "/"
+    assert manifest.get_json()["display"] == "standalone"
+
+    for path in [
+        "/static/images/icon-192.png",
+        "/static/images/icon-512.png",
+        "/static/images/maskable-icon-512.png",
+        "/service-worker.js",
+        "/offline",
+    ]:
+        response = client.get(path)
+        assert response.status_code == 200, f"{path} -> {response.status_code}"
 
 
 def test_dashboard_take_page_render(client, app):
@@ -94,10 +112,33 @@ def test_dashboard_and_admin_pages_render(client, app):
                  "/student/interview"]:
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} -> {resp.status_code}"
+    dashboard_html = client.get("/student/dashboard").get_data(as_text=True)
+    assert "css/admin.css" not in dashboard_html
+    assert "Latest updates" not in dashboard_html
+    assert dashboard_html.index('class="sd-summary-grid"') > dashboard_html.index(
+        'class="sd-content-grid"'
+    )
 
     admin_id = _user(app, "admin", "smokedmin@test.com")
     _login(client, admin_id)
     for path in ["/admin/interviews", "/admin/cohorts", "/admin/pipeline",
-                 "/admin/dashboard"]:
+                 "/admin/applicants", "/admin/dashboard"]:
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} -> {resp.status_code}"
+    applicants_html = client.get("/admin/applicants").get_data(as_text=True)
+    assert 'class="card admin-applicant-filters"' in applicants_html
+    assert "css/admin.css" in applicants_html
+    assert 'class="app-layout admin-layout"' in applicants_html
+
+
+def test_student_dashboard_without_application_renders(client, app):
+    uid = _user(app, "student", "newstudent@test.com")
+    _login(client, uid)
+
+    resp = client.get("/student/dashboard")
+
+    assert resp.status_code == 200
+    html = resp.get_data(as_text=True)
+    assert "Start Your Application" in html
+    assert "Not started" in html
+    assert client.get("/student/application").status_code == 200

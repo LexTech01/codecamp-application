@@ -22,8 +22,11 @@ from app import db
 from app.celery_app import celery
 from app.models.application import Application
 from app.models.interview import InterviewSlot
+from app.models.notification import Notification
 from app.models.user import User
 from app.utils.messaging import claim_outbound_message, deliver_outbound_message
+from app.utils import outbox
+from app.utils.webpush import enqueue_push
 
 log = logging.getLogger("cellusys.reminders")
 
@@ -84,7 +87,19 @@ def _send_interview_reminder(user, slot, window):
         f"<p>Location: <strong>{LOCATION}</strong>.</p>"
         f"<p>Log in to your dashboard if you need to reschedule or cancel.</p>"
     )
-    return _send(user, kind, dedupe_key, subject, text_body, html_body)
+    email_sent = _send(user, kind, dedupe_key, subject, text_body, html_body)
+    if email_sent:
+        notice = outbox.notify(
+            user.id,
+            "Interview Reminder",
+            lead,
+            "/student/interview",
+            push=True,
+            dedupe_key=f"student-{dedupe_key}",
+        )
+        db.session.commit()
+        enqueue_push([notice.id])
+    return email_sent
 
 
 def _send_interview_reminders(now):
@@ -100,7 +115,7 @@ def _send_interview_reminders(now):
 
     for slot in slots:
         booking = slot.booking
-        if booking is None or booking.status != "scheduled":
+        if booking is None or booking.status not in ("scheduled", "approved"):
             continue
         user = db.session.get(User, booking.user_id)
         if user is None or not user.is_active or not user.email:
@@ -117,6 +132,102 @@ def _send_interview_reminders(now):
                 sent_2 += 1
 
     return sent_24, sent_2
+
+
+def _create_admin_interview_reminders(now):
+    """Create deduplicated push notices for assigned admins before interviews."""
+    created_24 = created_2 = 0
+    today = now.date()
+    horizon = (now + timedelta(hours=26)).date()
+    slots = InterviewSlot.query.filter(
+        InterviewSlot.slot_date >= today,
+        InterviewSlot.slot_date <= horizon,
+    ).all()
+
+    notifications = []
+    for slot in slots:
+        booking = slot.booking
+        if booking is None or booking.status not in ("scheduled", "approved"):
+            continue
+        remaining = datetime.combine(slot.slot_date, slot.start_time) - now
+        if timedelta(hours=23) <= remaining <= timedelta(hours=25):
+            window = "24h"
+        elif timedelta(hours=1) <= remaining <= timedelta(hours=3):
+            window = "2h"
+        else:
+            continue
+
+        interviewer = db.session.get(User, slot.interviewer_id)
+        if interviewer is None or not interviewer.is_active or interviewer.role != "admin":
+            continue
+        dedupe_key = f"admin-interview-reminder:{window}:{booking.id}:{_naive(booking.updated_at)}"
+        if Notification.query.filter_by(dedupe_key=dedupe_key).first():
+            continue
+        when = f"{slot.formatted_date} at {slot.formatted_time}"
+        notifications.append(outbox.notify(
+            interviewer.id,
+            "Interview Reminder",
+            f"An interview is scheduled for {when}.",
+            "/admin/interviews",
+            push=True,
+            dedupe_key=dedupe_key,
+        ))
+        if window == "24h":
+            created_24 += 1
+        else:
+            created_2 += 1
+
+    if notifications:
+        db.session.commit()
+    return created_24, created_2
+
+
+def _create_admin_review_reminders(now):
+    """Send one daily in-app and browser reminder to active admins with a queue."""
+    pending_count = Application.query.filter(
+        Application.is_submitted.is_(True),
+        Application.pipeline_stage.in_(("submitted", "under_review")),
+    ).count()
+    if not pending_count:
+        return 0
+
+    admins = User.query.filter_by(role="admin", is_active=True).all()
+    notifications = []
+    date_key = now.date().isoformat()
+    for admin in admins:
+        dedupe_key = f"admin-review-reminder:{date_key}:{admin.id}"
+        if Notification.query.filter_by(dedupe_key=dedupe_key).first():
+            continue
+        noun = "application is" if pending_count == 1 else "applications are"
+        notifications.append(outbox.notify(
+            admin.id,
+            "Admissions Review Reminder",
+            f"{pending_count} {noun} awaiting review.",
+            "/admin/applicants",
+            push=True,
+            dedupe_key=dedupe_key,
+        ))
+
+    if notifications:
+        db.session.commit()
+    return len(notifications)
+
+
+def _dispatch_pending_push_notifications():
+    """Recover push jobs that were not queued because the broker was unavailable."""
+    stale_sending = datetime.now(timezone.utc) - timedelta(minutes=15)
+    notifications = Notification.query.filter(
+        Notification.push_requested.is_(True),
+        Notification.push_attempts < 3,
+        db.or_(
+            Notification.push_status == "pending",
+            db.and_(
+                Notification.push_status.in_(("queued", "retrying", "sending")),
+                Notification.push_updated_at < stale_sending,
+            ),
+        ),
+    ).order_by(Notification.created_at.asc()).limit(100).all()
+    enqueue_push([notification.id for notification in notifications])
 
 
 # ── Application reminders ───────────────────────────────────────────────
@@ -205,16 +316,23 @@ def _send_test_reminders(now):
 def run_due_reminders():
     """Send every reminder whose time window has opened (idempotent)."""
     if not current_app.config.get("REMINDER_ENABLED"):
+        _dispatch_pending_push_notifications()
         return {"skipped": "disabled"}
 
     now = _now_utc()
     sent_24, sent_2 = _send_interview_reminders(now)
+    admin_24, admin_2 = _create_admin_interview_reminders(now)
+    admin_review = _create_admin_review_reminders(now)
     report = {
         "interview_reminder_24h": sent_24,
         "interview_reminder_2h": sent_2,
+        "admin_interview_reminder_24h": admin_24,
+        "admin_interview_reminder_2h": admin_2,
+        "admin_pending_review": admin_review,
         "draft_nudge": _send_draft_nudges(now),
         "test_reminder": _send_test_reminders(now),
     }
+    _dispatch_pending_push_notifications()
     if any(report.values()):
         log.info("Reminders sent: %s", report)
     return report

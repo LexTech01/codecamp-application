@@ -1,11 +1,15 @@
 """Tests for admin user management and bulk applicant actions."""
 from io import BytesIO
+from html.parser import HTMLParser
 import pytest
 from app import db
 from app.models.user import User
 from app.models.application import Application
 from app.models.notification import Notification
 from app.models.cohort import Cohort
+from app.models.assessment import Assessment, TestAttempt
+from app.models.interview import InterviewSlot, InterviewBooking
+from datetime import date, datetime, timedelta
 
 
 def _create_admin(app, email="admin@test.com"):
@@ -31,6 +35,19 @@ def _login(client, user_id):
         sess["_user_id"] = str(user_id)
         sess["_fresh"] = True
         sess["_sess_v"] = 1
+
+
+class _InputAttributesParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.inputs = {}
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "input":
+            attributes = dict(attrs)
+            name = attributes.get("name")
+            if name:
+                self.inputs[name] = attributes
 
 
 def _submit_application(app, user_id, program="Software Engineering", stage="submitted"):
@@ -66,7 +83,7 @@ def test_applicant_detail_renders_interview_decision(app, client):
     _login(client, admin_id)
     resp = client.get(f"/admin/applicants/{app_id}")
     assert resp.status_code == 200
-    assert b"Mark Passed" in resp.data
+    assert b"Manage on Interviews page" in resp.data
 
 
 def test_interviews_page_renders(client, app):
@@ -75,6 +92,12 @@ def test_interviews_page_renders(client, app):
     resp = client.get("/admin/interviews")
     assert resp.status_code == 200
     assert b"Interview Management" in resp.data
+
+    parser = _InputAttributesParser()
+    parser.feed(resp.get_data(as_text=True))
+    assert "disabled" not in parser.inputs["slot_date"]
+    assert "disabled" in parser.inputs["start_date"]
+    assert "disabled" in parser.inputs["weeks"]
 
 
 def test_promote_student_to_admin(app, client):
@@ -216,13 +239,60 @@ def test_reinstate_rejected_to_test(app, client):
 def test_interview_mark_passed_moves_to_accepted(app, client):
     admin_id = _create_admin(app)
     stu_id = _create_student(app, "pass@test.com")
-    app_id = _submit_application(app, stu_id, stage="interview_scheduled")
+    app_id = _submit_application(app, stu_id, stage="interview_completed")
+    with app.app_context():
+        assessment = Assessment(title="Test", pass_score=70)
+        db.session.add(assessment)
+        db.session.commit()
+        db.session.add(TestAttempt(
+            user_id=stu_id,
+            assessment_id=assessment.id,
+            passed=True,
+            completed_at=datetime.now(),
+        ))
+        slot = InterviewSlot(
+            interviewer_id=admin_id,
+            slot_date=date.today() + timedelta(days=1),
+            start_time=datetime.strptime("09:00", "%H:%M").time(),
+            end_time=datetime.strptime("10:00", "%H:%M").time(),
+        )
+        db.session.add(slot)
+        db.session.commit()
+        db.session.add(InterviewBooking(
+            user_id=stu_id,
+            slot_id=slot.id,
+            status="completed",
+        ))
+        db.session.commit()
     _login(client, admin_id)
     resp = client.post(f"/admin/applicants/{app_id}/update-stage",
                        data={"pipeline_stage": "accepted"})
     assert resp.status_code == 302
     with app.app_context():
         assert Application.query.get(app_id).pipeline_stage == "accepted"
+
+
+def test_acceptance_without_completed_interview_is_blocked(app, client):
+    admin_id = _create_admin(app)
+    stu_id = _create_student(app, "blocked@test.com")
+    app_id = _submit_application(app, stu_id, stage="test_completed")
+    with app.app_context():
+        assessment = Assessment(title="Test", pass_score=70)
+        db.session.add(assessment)
+        db.session.commit()
+        db.session.add(TestAttempt(
+            user_id=stu_id,
+            assessment_id=assessment.id,
+            passed=True,
+            completed_at=datetime.now(),
+        ))
+        db.session.commit()
+    _login(client, admin_id)
+    resp = client.post(f"/admin/applicants/{app_id}/update-stage",
+                       data={"pipeline_stage": "accepted"})
+    assert resp.status_code == 302
+    with app.app_context():
+        assert Application.query.get(app_id).pipeline_stage == "test_completed"
 
 
 def test_interview_mark_failed_rejects(app, client):

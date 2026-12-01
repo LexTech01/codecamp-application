@@ -21,7 +21,7 @@ def make_celery(app_name=__name__):
         app_name,
         broker=Config.CELERY_BROKER_URL or "memory://",
         backend=Config.CELERY_RESULT_BACKEND or "memory://",
-        include=["app.tasks.reminders"],
+        include=["app.tasks.reminders", "app.tasks.push"],
     )
     celery.conf.update(
         timezone="UTC",

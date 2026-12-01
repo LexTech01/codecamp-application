@@ -411,16 +411,6 @@ application.user.full_name }} — Cellusys Admin{% endblock %} {% block sidebar
         >
           <i class="fa-solid fa-phone"></i> Advance to Interview
         </button>
-        <button
-          type="submit"
-          name="pipeline_stage"
-          value="accepted"
-          class="btn btn-secondary btn-block"
-          style="justify-content: flex-start"
-        >
-          <i class="fa-solid fa-check-circle"></i> Direct Accept (skip
-          interview)
-        </button>
       </div>
       <div style="margin-top: 12px">
         <div class="form-group" style="margin-bottom: 8px">
@@ -672,16 +662,6 @@ application.user.full_name }} — Cellusys Admin{% endblock %} {% block sidebar
       >
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
         <div style="display: flex; flex-direction: column; gap: 10px">
-          <button
-            type="submit"
-            name="pipeline_stage"
-            value="accepted"
-            class="btn btn-primary btn-block"
-            style="justify-content: flex-start"
-          >
-            <i class="fa-solid fa-check-circle"></i> Mark Passed (move to
-            cohort allocation)
-          </button>
           <div class="form-group" style="margin-bottom: 8px">
             <label class="form-label" style="font-size: 0.8rem"
               >Failure Reason (if failing)</label
@@ -992,20 +972,4 @@ application.user.full_name }} — Cellusys Admin{% endblock %} {% block sidebar
   </div>
   {% endif %}
 </div>
-<style>
-  .details-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .details-grid > div {
-    min-width: 0;
-  }
-  .details-grid strong {
-    overflow-wrap: anywhere;
-  }
-  @media (max-width: 600px) {
-    .details-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
 {% endblock %}

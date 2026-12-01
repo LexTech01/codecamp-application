@@ -13,12 +13,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const singleFields = document.getElementById("slot-fields-single");
   const recurringFields = document.getElementById("slot-fields-recurring");
-  document.querySelectorAll(".slot-mode").forEach((radio) => {
-    radio.addEventListener("change", () => {
-      if (singleFields)
-        singleFields.style.display = radio.value === "single" ? "" : "none";
-      if (recurringFields)
-        recurringFields.style.display = radio.value === "recurring" ? "" : "none";
+
+  const setFieldsActive = (container, active) => {
+    if (!container) return;
+    container.style.display = active ? "" : "none";
+    container.querySelectorAll("input, select, textarea").forEach((field) => {
+      field.disabled = !active;
     });
+  };
+
+  const syncSlotMode = () => {
+    const recurringSelected = Array.from(
+      document.querySelectorAll(".slot-mode"),
+    ).some((radio) => radio.value === "recurring" && radio.checked);
+    setFieldsActive(singleFields, !recurringSelected);
+    setFieldsActive(recurringFields, recurringSelected);
+  };
+
+  document.querySelectorAll(".slot-mode").forEach((radio) => {
+    radio.addEventListener("change", syncSlotMode);
   });
+  syncSlotMode();
 });

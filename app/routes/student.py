@@ -19,6 +19,7 @@ from app.utils.decorators import student_required
 from app.utils import outbox
 from app.utils.helpers import parse_json_safe, resolve_assessment_image
 from app.utils.email import send_mail
+from app.utils.webpush import enqueue_push
 from app.pipeline import pipeline
 
 student_bp = Blueprint("student", __name__)
@@ -31,6 +32,9 @@ def check_stage_access(allowed_stages):
         def wrapper(*args, **kwargs):
             app_record = Application.query.filter_by(user_id=current_user.id).first()
             current_stage = app_record.pipeline_stage if app_record else None
+
+            if app_record is None and "submitted" in allowed_stages:
+                return f(*args, **kwargs)
 
             if current_stage in allowed_stages:
                 return f(*args, **kwargs)
@@ -56,15 +60,11 @@ def dashboard():
     test_attempt = TestAttempt.query.filter_by(user_id=current_user.id).order_by(
         TestAttempt.started_at.desc()
     ).first()
-    announcements = Announcement.query.order_by(
-        Announcement.is_pinned.desc(), Announcement.created_at.desc()
-    ).limit(3).all()
     return render_template(
         "dashboard/student.html",
         application=app_record,
         booking=booking,
         test_attempt=test_attempt,
-        announcements=announcements,
     )
 
 
@@ -111,14 +111,29 @@ def application():
             app_record.status = "test_invited"
             app_record.submitted_at = datetime.now(timezone.utc)
             app_record.current_step = 2
-            outbox.transition(
+            student_notice = outbox.transition(
                 current_user.id,
                 action="application_submitted",
                 title="Application Submitted",
                 message="Your application has been received. You can now take the aptitude test.",
                 link=url_for("student.assessment_list"),
+                push=True,
+                dedupe_key=f"student-application-submitted:{app_record.id}",
             )
+            admin_notices = []
+            admins = User.query.filter_by(role="admin", is_active=True).all()
+            for admin in admins:
+                admin_notices.append(outbox.notify(
+                    admin.id,
+                    "New Application",
+                    "A new application has been submitted for review.",
+                    url_for("admin.applicant_detail", app_id=app_record.id),
+                    push=True,
+                ))
             db.session.commit()
+            enqueue_push([notice.id for notice in admin_notices])
+            if student_notice is not None:
+                enqueue_push([student_notice.id])
             flash("Application submitted successfully! You can now take the aptitude test.", "success")
             return redirect(url_for("student.dashboard"))
     step = request.args.get("step", app_record.current_step or 1, type=int)

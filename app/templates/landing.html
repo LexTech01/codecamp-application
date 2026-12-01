@@ -119,10 +119,39 @@ block extra_css %}
     ></video>
     <div class="hero-inner">
       <div class="hero-text">
+        <p class="hero-eyebrow">Scholarship-funded learning</p>
         <h1>
-          <span id="title">Empowering</span> <br />The Next Generation <br />of
-          Tech Creatives
+          <span id="title">Build</span> <br />Career Ready Skills <br />For a
+          <br class="mobile-title-break" />Digital Future
         </h1>
+        <p class="hero-description">
+          <span class="hero-description-desktop">
+            Cellusys CodeCamp helps talented young adults gain real-world
+            software engineering and telecom skills through
+            scholarship-funded training, mentorship, and industry-ready
+            projects.
+          </span>
+          <span class="hero-description-mobile">
+            Cellusys CodeCamp equips young adults with software and telecom
+            skills through scholarships, mentorship, and hands-on projects.
+          </span>
+        </p>
+        <h3>Scholarship-funded | Real projects | Real careers.</h3>
+        <div class="hero-buttons">
+          <a href="{{ url_for('auth.signup') }}" class="btn btn-primary"
+            >Start Application</a
+          >
+          <a
+            href="https://www.linkedin.com/company/cellusys"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-secondary"
+            >View LinkedIn</a
+          >
+        </div>
+      </div>
+
+      <div class="hero-visual">
         <div class="hero-img">
           <div class="skewed-bg"></div>
           <div class="skewed-bg skew1"></div>
@@ -152,24 +181,6 @@ block extra_css %}
             alt="Cellusys CodeCamp students"
           />
         </div>
-        <p>
-          Cellusys Codecamp turns Thinkers and Problem Solvers into Coding
-          Supersters. 100% Scholarships for Talented Young Adults who can't
-          afford coding lessons
-        </p>
-        <h3>Learn Real Skills | Build a Future in Tech</h3>
-        <div class="hero-buttons">
-          <a href="{{ url_for('auth.signup') }}" class="btn btn-secondary"
-            >Start Application Now</a
-          >
-          <a
-            href="https://www.linkedin.com/company/cellusys"
-            target="_blank"
-            rel="noopener"
-            class="btn btn-secondary"
-            >Follow On LinkedIn</a
-          >
-        </div>
       </div>
     </div>
   </section>
@@ -190,7 +201,7 @@ block extra_css %}
       <span>Cellusys CodeCamp</span>, we offer comprehensive training in
       <span>software engineering, networking and telecommunications</span>. Our
       <span>curriculum</span> is designed to equip students with
-      <span>real-world skills</span> that are in high demand in the tech
+      real-world skills that are in high demand in the tech
       industry. Through hands-on projects, mentorship, and industry
       partnerships, we prepare our students for successful careers in
       technology. <span>Join us</span> on this exciting journey to unlock your
@@ -268,8 +279,8 @@ block extra_css %}
       <div class="prog-text">
         <h2 data-aos="fade-up">Programs</h2>
         <p data-aos="fade-up" data-aos-delay="100">
-          Our comprehensive programs are designed to provide a well-rounded
-          education in coding and software development.
+          Choose a scholarship-supported path in software engineering or
+          networking and telecommunications.
         </p>
       </div>
       <div class="prog-carousel" data-program-carousel>
@@ -302,10 +313,9 @@ block extra_css %}
               <div class="prog-content">
                 <h3>Software Engineering</h3>
                 <p>
-                  Learn the fundamentals of software development, including
-                  programming languages, algorithms, and web development. Our
-                  curriculum is designed to prepare you for a successful career
-                  in software engineering.
+                  Build a foundation in programming, algorithms, and web
+                  development through a curriculum designed for a career in
+                  software engineering.
                 </p>
                 <div class="prog-cta">
                   <a
@@ -336,9 +346,8 @@ block extra_css %}
               <div class="prog-content">
                 <h3>Networking and Telecom</h3>
                 <p>
-                  Explore the world of networking and telecommunications. Learn
-                  how to design and implement robust communication systems for
-                  modern applications.
+                  Learn how networks and telecommunications systems are
+                  designed and implemented for modern applications.
                 </p>
                 <div class="prog-cta">
                   <a
@@ -390,9 +399,7 @@ block extra_css %}
     <h2 data-aos="fade-up">Latest from the Blog</h2>
     <p data-aos="fade-up" data-aos-delay="100">
       Discover the latest updates, success stories, and insights from the
-      Cellusys CodeCamp community. Admins can publish new posts from the
-      announcement console, and this section keeps the landing page fresh with
-      the newest content.
+      Cellusys CodeCamp community.
     </p>
     <div class="blog-grid">
       {% for post in blog_posts %}
@@ -438,43 +445,42 @@ block extra_css %}
   </section>
 
   <section id="ourteam">
+    <p class="team-eyebrow" data-aos="fade-up">The people behind the program</p>
     <h2 data-aos="fade-up">Our Team</h2>
     <p data-aos="fade-up" data-aos-delay="100">
-      Meet the dedicated professionals who make Cellusys CodeCamp possible. Our
-      team is passionate about empowering the next generation of tech talent and
-      is committed to providing a supportive and enriching learning environment
-      for all our students. From experienced instructors to industry mentors,
-      our team is here to guide you every step of the way on your coding
-      journey.
+      Meet the leaders and trainers sharing their experience in software
+      engineering, networking, and telecommunications.
     </p>
     <div class="teams">
       {% set team_members = [ ("Richard Clunan", "Managing Director",
       "richard-clunan.jpg"), ("Steve DeVeries", "Head Of Training/ Telecom
       Trainer", "steve-deveries.jpg"), ("Raphael Okai", "Software Engineer/
       Training Co-ordinator", "raphael-okai.jpg"), ("Mostafa Alayesh", "Software
-      Engineer / Remote Software Engineering Trainer", "mostafa-alayesh.jpg"),
+      Engineer / Remote Software Engineering Trainer", ""),
       ("Ushama Wahab", "Software Engineering Trainer/ Mobile Developer",
       "ushama-wahab.jpg"), ("Joseph Enninful", "Networking Trainer",
       "joseph-enninful.jpg"), ("Jefferson Ampadu", "Software Engineering
       Trainer/ Web Developer", "jefferson-ampadu.jpg"), ("Winfred Alexander
       Adampa", "Software Engineering Trainer/ Web Developer",
-      "winfred-alexander-adampa.jpg"), ("", "Software Engineering Trainer/ Web
-      Developer", ""), ] %} {% for name, role, photo in team_members %}
-      <div data-aos="fade-up" data-aos-delay="{{ 100 + loop.index0 * 80 }}">
+      "winfred-alexander-adampa.jpg"), ] %} {% for name, role, photo in team_members %}
+      <article
+        class="team-card"
+        data-aos="fade-up"
+        data-aos-delay="{{ 80 + (loop.index0 % 4) * 70 }}"
+      >
         <img
+          class="team-photo"
+          {% if photo %}
           src="{{ url_for('static', filename='images/team/' ~ photo) }}"
+          {% else %}
+          src="{{ url_for('static', filename='images/default-avatar.svg') }}"
+          {% endif %}
           alt="{{ name }}"
-          data-fallback-image="{{ url_for('static', filename='images/cellusys.ico') }}"
-          style="
-            width: 100px;
-            height: 100px;
-            border-radius: 50%;
-            object-fit: cover;
-          "
+          data-fallback-image="{{ url_for('static', filename='images/default-avatar.svg') }}"
         />
         <h3>{{ name }}</h3>
         <p>{{ role }}</p>
-      </div>
+      </article>
       {% endfor %}
     </div>
   </section>
@@ -482,20 +488,13 @@ block extra_css %}
   <section class="gallery-section">
     <h2 data-aos="fade-up">Gallery</h2>
     <p data-aos="fade-up" data-aos-delay="100">
-      Explore our gallery to see the vibrant community and dynamic learning
-      environment at Cellusys CodeCamp. From hands-on coding sessions to
-      industry events and student projects, our gallery showcases the exciting
-      journey of our students as they develop their skills and build a future in
-      tech.
+      Our classes, projects, and CodeCamp community.
     </p>
     <div class="images">
       {% for img in gallery %}
-      <img
-        src="{{ img.file }}"
-        alt="{{ img.alt }}"
-        data-aos="zoom-in"
-        data-aos-delay="{{ 50 * (loop.index0 % 6) }}"
-      />
+      <figure class="gallery-photo">
+        <img src="{{ img.file }}" alt="{{ img.alt }}" />
+      </figure>
       {% endfor %}
     </div>
     <a
@@ -515,21 +514,45 @@ block extra_css %}
       more.
     </p>
     <div class="faq-grid">
-      <div class="faq-item" data-aos="fade-up" data-aos-delay="100">
-        <button class="faq-question">
+      <div class="faq-item">
+        <button
+          class="faq-question"
+          type="button"
+          id="faq-question-location"
+          aria-controls="faq-answer-location"
+          aria-expanded="false"
+        >
           Where is Cellusys CodeCamp located?
           <i class="fa-solid fa-chevron-down"></i>
         </button>
-        <div class="faq-answer">
+        <div
+          class="faq-answer"
+          id="faq-answer-location"
+          role="region"
+          aria-labelledby="faq-question-location"
+          aria-hidden="true"
+        >
           <p>Cellusys CodeCamp is located at Musuku Roundabout Accra, Ghana.</p>
         </div>
       </div>
-      <div class="faq-item" data-aos="fade-up" data-aos-delay="150">
-        <button class="faq-question">
+      <div class="faq-item">
+        <button
+          class="faq-question"
+          type="button"
+          id="faq-question-eligibility"
+          aria-controls="faq-answer-eligibility"
+          aria-expanded="false"
+        >
           What are the eligibility criteria for the scholarship?
           <i class="fa-solid fa-chevron-down"></i>
         </button>
-        <div class="faq-answer">
+        <div
+          class="faq-answer"
+          id="faq-answer-eligibility"
+          role="region"
+          aria-labelledby="faq-question-eligibility"
+          aria-hidden="true"
+        >
           <p>
             To be eligible for the Cellusys CodeCamp scholarship, applicants
             must be talented young adults who cannot afford coding lessons. You
@@ -540,12 +563,24 @@ block extra_css %}
           </p>
         </div>
       </div>
-      <div class="faq-item" data-aos="fade-up" data-aos-delay="200">
-        <button class="faq-question">
+      <div class="faq-item">
+        <button
+          class="faq-question"
+          type="button"
+          id="faq-question-funded"
+          aria-controls="faq-answer-funded"
+          aria-expanded="false"
+        >
           Is the program free of charge?
           <i class="fa-solid fa-chevron-down"></i>
         </button>
-        <div class="faq-answer">
+        <div
+          class="faq-answer"
+          id="faq-answer-funded"
+          role="region"
+          aria-labelledby="faq-question-funded"
+          aria-hidden="true"
+        >
           <p>
             Yes, the Cellusys CodeCamp scholarship is fully funded, and there
             are no fees associated with the program. We are committed to
@@ -555,12 +590,24 @@ block extra_css %}
           </p>
         </div>
       </div>
-      <div class="faq-item" data-aos="fade-up" data-aos-delay="250">
-        <button class="faq-question">
+      <div class="faq-item">
+        <button
+          class="faq-question"
+          type="button"
+          id="faq-question-employment"
+          aria-controls="faq-answer-employment"
+          aria-expanded="false"
+        >
           Can I get a job after completing the program?
           <i class="fa-solid fa-chevron-down"></i>
         </button>
-        <div class="faq-answer">
+        <div
+          class="faq-answer"
+          id="faq-answer-employment"
+          role="region"
+          aria-labelledby="faq-question-employment"
+          aria-hidden="true"
+        >
           <p>
             Yes, many of our graduates have secured employment in the tech
             industry. We provide career guidance and job placement assistance to
@@ -568,12 +615,24 @@ block extra_css %}
           </p>
         </div>
       </div>
-      <div class="faq-item" data-aos="fade-up" data-aos-delay="300">
-        <button class="faq-question">
+      <div class="faq-item">
+        <button
+          class="faq-question"
+          type="button"
+          id="faq-question-duration"
+          aria-controls="faq-answer-duration"
+          aria-expanded="false"
+        >
           How long does the program last?
           <i class="fa-solid fa-chevron-down"></i>
         </button>
-        <div class="faq-answer">
+        <div
+          class="faq-answer"
+          id="faq-answer-duration"
+          role="region"
+          aria-labelledby="faq-question-duration"
+          aria-hidden="true"
+        >
           <p>
             The Cellusys CodeCamp program typically lasts for 9 months,
             providing intensive training in coding and software development. And
@@ -581,12 +640,24 @@ block extra_css %}
           </p>
         </div>
       </div>
-      <div class="faq-item" data-aos="fade-up" data-aos-delay="350">
-        <button class="faq-question">
+      <div class="faq-item">
+        <button
+          class="faq-question"
+          type="button"
+          id="faq-question-format"
+          aria-controls="faq-answer-format"
+          aria-expanded="false"
+        >
           Is the program online or in-person?
           <i class="fa-solid fa-chevron-down"></i>
         </button>
-        <div class="faq-answer">
+        <div
+          class="faq-answer"
+          id="faq-answer-format"
+          role="region"
+          aria-labelledby="faq-question-format"
+          aria-hidden="true"
+        >
           <p>
             The Cellusys CodeCamp program is offered in-person, allowing
             students to engage in hands-on learning and collaborate with peers
@@ -641,19 +712,44 @@ block extra_css %}
           scholarship-funded coding education in Accra, Ghana.
         </p>
         <div class="footer-social">
-          <a href="#" class="social-icon" aria-label="Facebook"
+          <a
+            href="https://www.facebook.com/cellusys"
+            target="_blank"
+            rel="noopener"
+            class="social-icon"
+            aria-label="Facebook"
             ><i class="fa-brands fa-facebook-f"></i
           ></a>
-          <a href="#" class="social-icon" aria-label="X (Twitter)"
+          <a
+            href="https://x.com/cellusys"
+            target="_blank"
+            rel="noopener"
+            class="social-icon"
+            aria-label="X (Twitter)"
             ><i class="fa-brands fa-x-twitter"></i
           ></a>
-          <a href="#" class="social-icon" aria-label="LinkedIn"
+          <a
+            href="https://www.linkedin.com/company/cellusys"
+            target="_blank"
+            rel="noopener"
+            class="social-icon"
+            aria-label="LinkedIn"
             ><i class="fa-brands fa-linkedin-in"></i
           ></a>
-          <a href="#" class="social-icon" aria-label="Instagram"
+          <a
+            href="https://www.instagram.com/cellusys"
+            target="_blank"
+            rel="noopener"
+            class="social-icon"
+            aria-label="Instagram"
             ><i class="fa-brands fa-instagram"></i
           ></a>
-          <a href="#" class="social-icon" aria-label="YouTube"
+          <a
+            href="https://www.youtube.com/@cellusys"
+            target="_blank"
+            rel="noopener"
+            class="social-icon"
+            aria-label="YouTube"
             ><i class="fa-brands fa-youtube"></i
           ></a>
         </div>

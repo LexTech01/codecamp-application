@@ -413,6 +413,9 @@
   .question-nav-grid {
     display: none;
   }
+  .assessment-sidebar #submitTest {
+    display: none;
+  }
 
   .assessment-main {
     padding: 20px 16px 96px;
@@ -458,20 +461,28 @@
 }
 
 @media (max-width: 520px) {
-  .options-list {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+  .question-image {
+    max-height: 160px;
   }
-  .option-item {
-    padding: 12px 14px;
+
+  .options-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .assessment-main .option-item {
+    gap: 8px;
+    padding: 10px 8px;
+  }
+  .option-body {
+    gap: 8px;
   }
   .option-radio {
     width: 18px;
     height: 18px;
   }
   .option-item .option-image {
-    max-width: 72px;
-    max-height: 64px;
+    max-width: 48px;
+    max-height: 48px;
   }
   .result-stats {
     grid-template-columns: 1fr;

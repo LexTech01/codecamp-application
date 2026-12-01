@@ -4,17 +4,28 @@ endblock %} {% block content %}
 <div class="student-dashboard">
   <div class="sd-header" data-aos="fade-down">
     <div class="sd-header-text">
+      <span class="sd-hero-eyebrow">STUDENT PORTAL</span>
       <h1>Welcome back, {{ current_user.first_name }}</h1>
-      <p>Track your recruitment journey and upcoming tasks.</p>
+      <p>Your CodeCamp journey, progress, and next steps — all in one place.</p>
     </div>
     <span class="sd-status-badge"
       >{{ application.status_label if application else 'Not Started' }}</span
     >
+    <div class="sd-hero-art" aria-hidden="true">
+      <span class="sd-hero-orbit"></span>
+      <i class="fa-solid fa-graduation-cap"></i>
+      <span class="sd-hero-spark sd-hero-spark-one"></span>
+      <span class="sd-hero-spark sd-hero-spark-two"></span>
+    </div>
   </div>
 
-  <div class="sd-grid">
+  {% set test_passed = test_attempt and test_attempt.completed_at and
+  test_attempt.passed %}
+
+  <div class="sd-content-grid">
+    <div class="sd-main-column">
     <!-- Journey Progress -->
-    <div class="sd-card sd-card-full" data-aos="fade-up">
+    <div class="sd-card sd-card-full sd-progress-card" data-aos="fade-up">
       <div class="sd-card-head">
         <div class="sd-card-head-left">
           <div class="sd-icon-wrap sd-icon-journey">
@@ -63,10 +74,11 @@ endblock %} {% block content %}
         </div>
       </div>
     </div>
+    </div>
 
     <!-- Next Step -->
-    {% set test_passed = test_attempt and test_attempt.completed_at and
-    test_attempt.passed %} {% if application %}
+    <aside class="sd-side-column">
+    {% if application %}
     <div
       class="sd-card sd-card-next {{ 'sd-next-' + application.pipeline_stage if application.pipeline_stage in ['submitted','test_invited','test_completed','interview_scheduled','interview_completed','accepted','rejected','waitlisted','onboarding','enrolled'] else 'sd-next-default' }}"
       data-aos="fade-up"
@@ -207,110 +219,150 @@ endblock %} {% block content %}
         </div>
       </div>
     </div>
+    {% else %}
+    <div class="sd-card sd-card-next sd-next-default" data-aos="fade-up">
+      <div class="sd-next-inner">
+        <div class="sd-next-icon-block">
+          <i class="fa-solid fa-pen-to-square"></i>
+        </div>
+        <div class="sd-next-content">
+          <h3>Start Your Application</h3>
+          <p>
+            Begin your CodeCamp journey by completing your student application.
+          </p>
+          <a href="{{ url_for('student.application') }}" class="sd-btn">
+            Start Application <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+    </div>
     {% endif %}
 
-    <!-- Mini Cards Row -->
-    <div class="sd-card-row">
-      <!-- Profile -->
-      <div class="sd-card sd-card-mini" data-aos="fade-up" data-aos-delay="150">
-        <div class="sd-mini-head">
-          <div class="sd-mini-icon sd-icon-profile">
-            <i class="fa-solid fa-user"></i>
-          </div>
-          <div class="sd-mini-title">Profile</div>
+      <section class="sd-card sd-help-card">
+        <div class="sd-help-icon"><i class="fa-regular fa-circle-question"></i></div>
+        <div>
+          <h2>Need to update your details?</h2>
+          <p>Keep your student profile up to date as you move through admissions.</p>
+          <a href="{{ url_for('student.profile') }}">
+            Edit profile <i class="fa-solid fa-arrow-right"></i>
+          </a>
         </div>
-        <div class="sd-mini-body">
-          <div class="sd-mini-name">{{ current_user.full_name }}</div>
-          <div class="sd-mini-email">{{ current_user.email }}</div>
-          <span class="sd-mini-badge"
-            >{{ application.status_label if application else 'Applicant'
-            }}</span
-          >
-        </div>
-      </div>
+      </section>
+    </aside>
+  </div>
 
-      <!-- Aptitude Test -->
-      {% set test_locked = application.pipeline_stage in ['under_review'] %}
-      <div
-        class="sd-card sd-card-mini {{ 'sd-card-locked' if test_locked else '' }}"
-        data-aos="fade-up"
-        data-aos-delay="200"
-      >
-        <div class="sd-mini-head">
-          <div class="sd-mini-icon sd-icon-test">
-            <i
-              class="fa-solid {{ 'fa-lock' if test_locked else 'fa-brain' }}"
-            ></i>
-          </div>
-          <div class="sd-mini-title">Aptitude Test</div>
+  <div class="sd-summary-grid">
+    <div class="sd-card sd-card-mini sd-summary-card" data-aos="fade-up">
+      <div class="sd-mini-head">
+        <div class="sd-mini-icon sd-icon-profile">
+          <i class="fa-solid fa-file-lines"></i>
         </div>
-        <div class="sd-mini-body sd-mini-center">
-          {% if test_locked %}
-          <div class="sd-mini-empty">
-            <i class="fa-solid fa-lock"></i>
-            <span>Locked — submit application first</span>
-          </div>
-          {% elif test_attempt and test_attempt.completed_at %}
-          <div class="sd-mini-score">
-            <span class="sd-mini-score-val">{{ test_attempt.score }}%</span>
-            <span class="sd-mini-score-label"
-              >Attempt {{ application.test_attempts or 1 }}</span
-            >
-          </div>
+        <div class="sd-mini-title">Application</div>
+      </div>
+      <div class="sd-mini-body">
+        <div class="sd-summary-value">
+          {{ application.status_label if application else 'Not started' }}
+        </div>
+        <div class="sd-mini-email">
+          {% if application %}{{ application.progress_percent }}% complete{%
+          else %}Your admission progress{% endif %}
+        </div>
+        <div
+          class="sd-summary-progress"
+          role="progressbar"
+          aria-label="Application progress"
+          aria-valuenow="{{ application.progress_percent if application else 0 }}"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
           <span
-            class="sd-mini-badge {{ 'sd-badge-pass' if test_attempt.passed else 'sd-badge-fail' }}"
-          >
-            {% if test_attempt.passed %}Passed{% else %}Completed{% endif %}
-          </span>
-          {% else %}
-          <div class="sd-mini-empty">
-            <i class="fa-solid fa-pen-ruler"></i>
-            <span>Not taken yet</span>
-          </div>
-          {% endif %}
+            style="width: {{ application.progress_percent if application else 0 }}%"
+          ></span>
         </div>
       </div>
+    </div>
 
-      <!-- Interview -->
-      {% set interview_locked = not test_passed %}
-      <div
-        class="sd-card sd-card-mini {{ 'sd-card-locked' if interview_locked else '' }}"
-        data-aos="fade-up"
-        data-aos-delay="250"
-      >
-        <div class="sd-mini-head">
-          <div class="sd-mini-icon sd-icon-interview">
-            <i
-              class="fa-solid {{ 'fa-lock' if interview_locked else 'fa-calendar' }}"
-            ></i>
-          </div>
-          <div class="sd-mini-title">Interview</div>
+    <!-- Aptitude Test -->
+    {% set test_locked = not application or application.pipeline_stage in
+    ['under_review'] %}
+    <div
+      class="sd-card sd-card-mini sd-summary-card {{ 'sd-card-locked' if test_locked else '' }}"
+      data-aos="fade-up"
+      data-aos-delay="75"
+    >
+      <div class="sd-mini-head">
+        <div class="sd-mini-icon sd-icon-test">
+          <i
+            class="fa-solid {{ 'fa-lock' if test_locked else 'fa-brain' }}"
+          ></i>
         </div>
-        <div class="sd-mini-body sd-mini-center">
-          {% if interview_locked %}
-          <div class="sd-mini-empty">
-            <i class="fa-solid fa-lock"></i>
-            <span>Locked — pass the test first</span>
-          </div>
-          {% elif booking and booking.slot %}
-          <div class="sd-mini-detail">
-            <div class="sd-mini-detail-row">
-              <i class="fa-regular fa-calendar"></i> {{
-              booking.slot.formatted_date }}
-            </div>
-            <div class="sd-mini-detail-row">
-              <i class="fa-regular fa-clock"></i> {{ booking.slot.formatted_time
-              }}
-            </div>
-          </div>
-          <span class="sd-mini-badge sd-badge-pass">Scheduled</span>
-          {% else %}
-          <div class="sd-mini-empty">
-            <i class="fa-solid fa-video"></i>
-            <span>Not scheduled</span>
-          </div>
-          {% endif %}
+        <div class="sd-mini-title">Aptitude Test</div>
+      </div>
+      <div class="sd-mini-body sd-mini-center">
+        {% if test_locked %}
+        <div class="sd-mini-empty">
+          <i class="fa-solid fa-lock"></i>
+          <span>Complete your application first</span>
         </div>
+        {% elif test_attempt and test_attempt.completed_at %}
+        <div class="sd-mini-score">
+          <span class="sd-mini-score-val">{{ test_attempt.score }}%</span>
+          <span class="sd-mini-score-label"
+            >Attempt {{ application.test_attempts or 1 }}</span
+          >
+        </div>
+        <span
+          class="sd-mini-badge {{ 'sd-badge-pass' if test_attempt.passed else 'sd-badge-fail' }}"
+        >
+          {% if test_attempt.passed %}Passed{% else %}Completed{% endif %}
+        </span>
+        {% else %}
+        <div class="sd-mini-empty">
+          <i class="fa-solid fa-pen-ruler"></i>
+          <span>Not taken yet</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Interview -->
+    <div
+      class="sd-card sd-card-mini sd-summary-card {{ 'sd-card-locked' if not test_passed else '' }}"
+      data-aos="fade-up"
+      data-aos-delay="150"
+    >
+      <div class="sd-mini-head">
+        <div class="sd-mini-icon sd-icon-interview">
+          <i
+            class="fa-solid {{ 'fa-lock' if not test_passed else 'fa-calendar' }}"
+          ></i>
+        </div>
+        <div class="sd-mini-title">Interview</div>
+      </div>
+      <div class="sd-mini-body sd-mini-center">
+        {% if not test_passed %}
+        <div class="sd-mini-empty">
+          <i class="fa-solid fa-lock"></i>
+          <span>Unlocks after the aptitude test</span>
+        </div>
+        {% elif booking and booking.slot %}
+        <div class="sd-mini-detail">
+          <div class="sd-mini-detail-row">
+            <i class="fa-regular fa-calendar"></i>
+            {{ booking.slot.formatted_date }}
+          </div>
+          <div class="sd-mini-detail-row">
+            <i class="fa-regular fa-clock"></i>
+            {{ booking.slot.formatted_time }}
+          </div>
+        </div>
+        <span class="sd-mini-badge sd-badge-pass">Scheduled</span>
+        {% else %}
+        <div class="sd-mini-empty">
+          <i class="fa-solid fa-video"></i>
+          <span>Not scheduled</span>
+        </div>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -410,8 +462,8 @@ endblock %} {% block content %}
     color: #10b981;
   }
   .sd-icon-test {
-    background: rgba(139, 92, 246, 0.1);
-    color: #8b5cf6;
+    background: rgba(0, 74, 173, 0.1);
+    color: var(--accent-primary);
   }
   .sd-icon-interview {
     background: rgba(245, 158, 11, 0.1);
@@ -541,16 +593,17 @@ endblock %} {% block content %}
     );
   }
   .sd-next-test_invited .sd-next-icon-block {
-    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    background: var(--nav-gradient);
     color: #fff;
   }
   .sd-next-test_invited .sd-btn {
-    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    background: var(--accent-primary);
     color: #fff;
   }
   .sd-next-test_invited .sd-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.35);
+    background: var(--accent-secondary);
+    box-shadow: var(--shadow-glow);
   }
 
   .sd-next-test_completed .sd-next-icon-block {
@@ -782,6 +835,91 @@ endblock %} {% block content %}
   .sd-card-locked .sd-mini-empty span {
     font-size: 0.75rem;
     color: var(--text-muted);
+  }
+
+  @media (min-width: 901px) {
+    .student-dashboard {
+      gap: 14px;
+    }
+
+    .sd-header {
+      min-height: 116px;
+      padding: 22px 28px;
+    }
+
+    .sd-summary-grid {
+      gap: 14px;
+    }
+
+    .sd-summary-card {
+      min-height: 112px;
+    }
+
+    .sd-summary-card .sd-mini-head {
+      padding: 12px 16px 0;
+    }
+
+    .sd-summary-card .sd-mini-body {
+      padding: 8px 16px 12px;
+    }
+
+    .sd-content-grid {
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.95fr);
+      gap: 16px;
+    }
+
+    .sd-main-column,
+    .sd-side-column {
+      gap: 12px;
+    }
+
+    .sd-progress-card .sd-card-head {
+      padding: 14px 18px;
+    }
+
+    .sd-progress-card .sd-progress-track {
+      padding: 16px 20px 18px;
+    }
+
+    .sd-step-node {
+      width: 40px;
+      height: 40px;
+    }
+
+    .sd-next-inner {
+      min-height: 0;
+      gap: 16px;
+      padding: 22px;
+    }
+
+    .sd-next-icon-block {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      font-size: 1.25rem;
+    }
+
+    .sd-next-content h3 {
+      font-size: 1rem;
+    }
+
+    .sd-next-content p {
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+    }
+
+    .sd-btn {
+      padding: 9px 16px;
+    }
+
+    .sd-help-card {
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .sd-help-card p {
+      margin-bottom: 7px;
+    }
   }
 
   @media (max-width: 900px) {

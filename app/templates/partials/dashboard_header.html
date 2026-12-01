@@ -3,6 +3,22 @@
     <i class="fa-solid fa-bars"></i>
   </button>
   <div class="flex items-center gap-2" style="margin-left: auto">
+    <button type="button" class="pwa-install-button" id="pwa-install-button" hidden>
+      <i class="fa-solid fa-download" aria-hidden="true"></i>
+      <span>Install app</span>
+    </button>
+    <div
+      class="push-control"
+      id="browser-push-control"
+      data-config-url="{{ url_for('api.push_config') }}"
+      data-subscription-url="{{ url_for('api.save_push_subscription') }}"
+    >
+      <button type="button" class="push-control-button" disabled>
+        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+        <span>Enable alerts</span>
+      </button>
+      <span class="push-control-status" role="status" aria-live="polite"></span>
+    </div>
     <div class="dropdown notif-dropdown">
       <div
         class="notif-bell"
@@ -67,6 +83,23 @@
 </div>
 
 <style>
+  .pwa-install-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .pwa-install-button[hidden] {
+    display: none;
+  }
   .notif-menu {
     width: min(360px, calc(100vw - 24px));
     min-width: 0;
@@ -161,5 +194,41 @@
     text-align: center;
     color: var(--text-muted);
     font-size: 0.85rem;
+  }
+  .push-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .push-control-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .push-control-button:hover:not(:disabled) {
+    border-color: var(--accent-primary);
+  }
+  .push-control-button:disabled {
+    cursor: default;
+    opacity: 0.65;
+  }
+  .push-control-status {
+    max-width: 180px;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+  }
+  @media (max-width: 600px) {
+    .push-control-status {
+      display: none;
+    }
   }
 </style>

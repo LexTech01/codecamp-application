@@ -13,7 +13,18 @@ env/
 
 # Environment variables
 .env
-.env.render.example
+.env.*
+!.env.example
+
+# Push and cryptographic private keys
+*.pem
+*.key
+*.p12
+*.pfx
+private_key*.pem
+private_key*.key
+vapid/
+cellusys-vapid/
 
 # Agent tooling
 .agents/

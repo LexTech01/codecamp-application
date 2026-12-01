@@ -2,18 +2,18 @@
 {% block title %}Applicants — Cellusys Admin{% endblock %}
 {% block sidebar %}{% include "partials/sidebar_admin.html" %}{% endblock %}
 {% block content %}
-<div class="page-header" data-aos="fade-down">
+<div class="page-header">
   <h1>Applicant Management</h1>
   <p>{{ pagination.total }} applicant{% if pagination.total != 1 %}s{% endif %} {% if stage %}in <strong>{{ stage|replace('_',' ')|title }}</strong>{% endif %}{% if q %} matching "<strong>{{ q }}</strong>"{% endif %}</p>
 </div>
 
-<form method="GET" class="card" style="margin-bottom:24px;padding:20px">
+<form method="GET" class="card admin-applicant-filters" style="margin-bottom:24px;padding:20px">
   <div class="flex gap-2" style="flex-wrap:wrap;align-items:end">
-    <div class="form-group" style="margin-bottom:0;flex:1;min-width:200px">
+    <div class="form-group" style="margin-bottom:0;flex:1;min-width:0">
       <label class="form-label" for="search">Search</label>
       <input type="text" id="search" name="q" value="{{ q }}" placeholder="Name or email..." class="form-input">
     </div>
-    <div class="form-group" style="margin-bottom:0;min-width:160px">
+    <div class="form-group" style="margin-bottom:0;min-width:0">
       <label class="form-label" for="stage">Pipeline Stage</label>
       <select name="stage" id="stage" class="form-select">
         <option value="">All Stages</option>
@@ -94,7 +94,6 @@
     </div>
   </div>
   {% endfor %}
-</div>
 {% else %}
 <div class="card" style="padding:48px 16px;text-align:center;color:var(--text-muted)">No applicants found</div>
 {% endif %}

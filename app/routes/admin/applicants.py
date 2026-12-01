@@ -9,13 +9,14 @@ from app.models.application import Application
 from app.pipeline import pipeline
 from app.models.assessment import TestAttempt
 from app.models.interview import InterviewBooking
+from app.models.notification import Notification
 from app.routes.admin import admin_bp
 from app.utils.decorators import admin_required
 from app.utils import outbox
 from app.utils.csv_export import build_export
 
 
-def _apply_stage_change(app_record, new_stage, rejection_reason=None):
+def _apply_stage_change(app_record, new_stage, rejection_reason=None, allow_interview_decision=False):
     """Transition an application to a new pipeline stage, applying side effects.
 
     Returns True only when the stage actually changed. Returns False when the
@@ -28,6 +29,19 @@ def _apply_stage_change(app_record, new_stage, rejection_reason=None):
         return False
     if new_stage not in pipeline.available_actions(app_record.pipeline_stage):
         return False
+    if new_stage == "accepted":
+        passed_attempt = TestAttempt.query.filter_by(
+            user_id=app_record.user_id,
+            passed=True,
+        ).filter(TestAttempt.completed_at.isnot(None)).first()
+        booking = InterviewBooking.query.filter_by(user_id=app_record.user_id).first()
+        if not passed_attempt or not booking:
+            return False
+        if allow_interview_decision:
+            if booking.status != "approved":
+                return False
+        elif app_record.pipeline_stage != "interview_completed" or booking.status != "completed":
+            return False
 
     old_stage = app_record.pipeline_stage
 
@@ -54,6 +68,8 @@ def _apply_stage_change(app_record, new_stage, rejection_reason=None):
         notif_title,
         notif_message,
         url_for("student.dashboard"),
+        push=True,
+        dedupe_key=f"student-stage:{app_record.id}:{new_stage}",
     )
     return True
 
@@ -141,6 +157,16 @@ def update_stage(app_id):
     outbox.log(current_user.id, "stage_update", f"App {app_id} -> {new_stage}")
     try:
         db.session.commit()
+        from app.utils.webpush import enqueue_push
+        push_ids = [
+            row.id
+            for row in Notification.query.filter(
+                Notification.user_id == app_record.user_id,
+                Notification.push_status == "pending",
+            ).all()
+        ]
+        if push_ids:
+            enqueue_push(push_ids)
         flash(f"Stage updated to {app_record.status_label}.", "success")
     except StaleDataError:
         db.session.rollback()
@@ -165,6 +191,7 @@ def bulk_action():
             flash("Invalid move target.", "error")
             return redirect(url_for("admin.applicants", **redirect_args))
         changed = 0
+        changed_user_ids = []
         for app_id in app_ids:
             try:
                 app_record = Application.query.get(int(app_id))
@@ -172,13 +199,26 @@ def bulk_action():
                 continue
             if app_record and _apply_stage_change(app_record, new_stage):
                 changed += 1
+                changed_user_ids.append(app_record.user_id)
         db.session.commit()
+        if changed_user_ids:
+            from app.utils.webpush import enqueue_push
+            push_ids = [
+                row.id
+                for row in Notification.query.filter(
+                    Notification.user_id.in_(changed_user_ids),
+                    Notification.push_status == "pending",
+                ).all()
+            ]
+            if push_ids:
+                enqueue_push(push_ids)
         flash(f"Moved {changed} of {len(app_ids)} applicant(s) to {pipeline.status_label(new_stage)}.", "success")
         return redirect(url_for("admin.applicants", **redirect_args))
 
     if action == "reject":
         reason = request.form.get("reason", "").strip()
         changed = 0
+        changed_user_ids = []
         for app_id in app_ids:
             try:
                 app_record = Application.query.get(int(app_id))
@@ -186,7 +226,19 @@ def bulk_action():
                 continue
             if app_record and _apply_stage_change(app_record, "rejected", rejection_reason=reason):
                 changed += 1
+                changed_user_ids.append(app_record.user_id)
         db.session.commit()
+        if changed_user_ids:
+            from app.utils.webpush import enqueue_push
+            push_ids = [
+                row.id
+                for row in Notification.query.filter(
+                    Notification.user_id.in_(changed_user_ids),
+                    Notification.push_status == "pending",
+                ).all()
+            ]
+            if push_ids:
+                enqueue_push(push_ids)
         flash(f"Rejected {changed} of {len(app_ids)} applicant(s).", "success")
         return redirect(url_for("admin.applicants", **redirect_args))
 

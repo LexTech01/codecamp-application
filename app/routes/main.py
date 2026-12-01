@@ -33,6 +33,18 @@ def gallery_image(filename):
     )
 
 
+@main_bp.route("/service-worker.js")
+def service_worker():
+    response = send_from_directory(
+        current_app.static_folder,
+        "service-worker.js",
+        mimetype="application/javascript",
+    )
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 def _validate_image_filename(post):
     """Nullify image_filename when the file is missing on disk."""
     if post.image_filename:
@@ -142,6 +154,11 @@ def gallery():
     items = GalleryItem.query.order_by(GalleryItem.created_at.desc()).all()
     images = [i.to_dict() for i in items]
     return render_template("gallery.html", images=images)
+
+
+@main_bp.route("/offline")
+def offline():
+    return render_template("offline.html")
 
 
 @main_bp.route("/privacy")

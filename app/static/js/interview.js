@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const state = {
     selectedDate: null,
     selectedSlotId: null,
-    currentMonth: new Date(),
+    currentMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
     availableDates: [],
   };
 
@@ -40,6 +40,17 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const data = await Cellusys.fetchJSON("/api/interview/available-dates");
       state.availableDates = data.dates || [];
+      const currentMonthPrefix = [
+        state.currentMonth.getFullYear(),
+        String(state.currentMonth.getMonth() + 1).padStart(2, "0"),
+      ].join("-");
+      if (
+        state.availableDates.length &&
+        !state.availableDates.some((date) => date.startsWith(currentMonthPrefix))
+      ) {
+        const [year, month] = state.availableDates[0].split("-").map(Number);
+        state.currentMonth = new Date(year, month - 1, 1);
+      }
       renderCalendar();
     } catch (e) {
       console.error(e);
@@ -51,11 +62,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     document.getElementById("prevMonth")?.addEventListener("click", () => {
-      state.currentMonth.setMonth(state.currentMonth.getMonth() - 1);
+      state.currentMonth = new Date(
+        state.currentMonth.getFullYear(),
+        state.currentMonth.getMonth() - 1,
+        1,
+      );
       renderCalendar();
     });
     document.getElementById("nextMonth")?.addEventListener("click", () => {
-      state.currentMonth.setMonth(state.currentMonth.getMonth() + 1);
+      state.currentMonth = new Date(
+        state.currentMonth.getFullYear(),
+        state.currentMonth.getMonth() + 1,
+        1,
+      );
       renderCalendar();
     });
 
@@ -84,7 +103,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     for (let day = 1; day <= daysInMonth; day++) {
       const date = new Date(year, month, day);
-      const iso = date.toISOString().split("T")[0];
+      const iso = [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+      ].join("-");
       const isAvailable = state.availableDates.includes(iso);
       const isPast = date < today;
       const isToday = date.getTime() === today.getTime();
@@ -104,8 +127,10 @@ document.addEventListener("DOMContentLoaded", () => {
       d.startsWith(monthPrefix),
     ).length;
     if (!availableInMonth) {
-      html +=
-        '<div class="cal-empty">No availability this month yet. Please check back soon.</div>';
+      const message = state.availableDates.length
+        ? "No slots this month. Use the arrows to find dates with availability."
+        : "No upcoming interview slots are available yet.";
+      html += `<div class="cal-empty">${message}</div>`;
     }
 
     calendarGrid.innerHTML = html;

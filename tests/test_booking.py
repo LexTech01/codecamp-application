@@ -36,6 +36,15 @@ def _make_scheduled_booking(app, admin_email, student_email, stage="interview_sc
         db.session.add_all([app_record, slot])
         db.session.commit()
         slot_id = slot.id
+        assessment = Assessment(title="Test", pass_score=70)
+        db.session.add(assessment)
+        db.session.commit()
+        db.session.add(TestAttempt(
+            user_id=student_id,
+            assessment_id=assessment.id,
+            passed=True,
+            completed_at=datetime.now(timezone.utc),
+        ))
         booking = InterviewBooking(user_id=student_id, slot_id=slot_id, status="scheduled")
         slot.is_available = False
         db.session.add(booking)
@@ -290,6 +299,12 @@ def test_book_requires_passed_test(client, app):
     resp = client.post("/api/interview/book", json={"slot_id": slot_id})
     assert resp.status_code == 200
     assert resp.get_json()["success"] is True
+    with app.app_context():
+        notice = Notification.query.filter_by(
+            user_id=admin_id,
+            title="Interview Booked",
+        ).one()
+        assert "was booked" in notice.message
 
 
 def test_elapsed_slot_hidden(client, app):
@@ -320,6 +335,109 @@ def test_elapsed_slot_hidden(client, app):
     resp = client.get("/api/interview/available-dates")
     assert resp.status_code == 200
     assert date.today().isoformat() not in resp.get_json()["dates"]
+
+
+def test_future_slots_beyond_30_days_are_visible(client, app):
+    with app.app_context():
+        admin = User(
+            email="admin-far-slot@test.com",
+            first_name="A",
+            last_name="F",
+            role="admin",
+        )
+        admin.set_password("p")
+        student = User(
+            email="student-far-slot@test.com",
+            first_name="S",
+            last_name="F",
+            role="student",
+        )
+        student.set_password("p")
+        db.session.add_all([admin, student])
+        db.session.flush()
+        db.session.add(
+            Application(
+                user_id=student.id,
+                pipeline_stage="interview_scheduled",
+                is_submitted=True,
+            )
+        )
+        db.session.commit()
+        admin_id = admin.id
+        student_id = student.id
+        slot_date = (date.today() + timedelta(days=45)).isoformat()
+
+    _login(client, admin_id)
+    create_resp = client.post(
+        "/admin/interviews/slots",
+        data={"slot_date": slot_date, "times": ["09:00-10:00"]},
+    )
+    assert create_resp.status_code == 302
+    with app.app_context():
+        slot = InterviewSlot.query.filter_by(slot_date=date.fromisoformat(slot_date)).one()
+        assert slot.is_available is True
+        slot_id = slot.id
+
+    _login(client, student_id)
+    dates_resp = client.get("/api/interview/available-dates")
+    assert dates_resp.status_code == 200
+    assert slot_date in dates_resp.get_json()["dates"]
+
+    slots_resp = client.get(f"/api/interview/slots/{slot_date}")
+    assert slots_resp.status_code == 200
+    assert [item["id"] for item in slots_resp.get_json()["slots"]] == [slot_id]
+
+
+def test_cancelled_booking_slot_is_visible_again(client, app):
+    with app.app_context():
+        admin = User(
+            email="admin-released-slot@test.com",
+            first_name="A",
+            last_name="R",
+            role="admin",
+        )
+        admin.set_password("p")
+        student = User(
+            email="student-released-slot@test.com",
+            first_name="S",
+            last_name="R",
+            role="student",
+        )
+        student.set_password("p")
+        db.session.add_all([admin, student])
+        db.session.flush()
+        db.session.add(
+            Application(
+                user_id=student.id,
+                pipeline_stage="interview_scheduled",
+                is_submitted=True,
+            )
+        )
+        slot = InterviewSlot(
+            interviewer_id=admin.id,
+            slot_date=date.today() + timedelta(days=7),
+            start_time=datetime.strptime("09:00", "%H:%M").time(),
+            end_time=datetime.strptime("10:00", "%H:%M").time(),
+            is_available=True,
+        )
+        db.session.add(slot)
+        db.session.flush()
+        db.session.add(
+            InterviewBooking(user_id=student.id, slot_id=slot.id, status="cancelled")
+        )
+        db.session.commit()
+        student_id = student.id
+        slot_id = slot.id
+        slot_date = slot.slot_date.isoformat()
+
+    _login(client, student_id)
+    dates_resp = client.get("/api/interview/available-dates")
+    assert dates_resp.status_code == 200
+    assert slot_date in dates_resp.get_json()["dates"]
+
+    slots_resp = client.get(f"/api/interview/slots/{slot_date}")
+    assert slots_resp.status_code == 200
+    assert [item["id"] for item in slots_resp.get_json()["slots"]] == [slot_id]
 
 
 def test_create_slot_rejects_overlap(client, app):
