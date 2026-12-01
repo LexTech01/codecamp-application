@@ -9,14 +9,62 @@
   rel="stylesheet"
   href="{{ url_for('static', filename='css/admin.css') }}"
 />
+{% else %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/student-app.css') }}"
+/>
 {% endif %}{% endblock %}
 {% block body %}
-<div class="app-layout{% if current_user.is_admin %} admin-layout{% endif %}">
+<div class="app-layout{% if current_user.is_admin %} admin-layout{% else %} student-app-layout{% endif %}">
   {% block sidebar %}{% endblock %}
   <main class="main-content">
     {% include "partials/dashboard_header.html" %} {% block content %}{%
     endblock %}
   </main>
+  {% if not current_user.is_admin %}
+  <nav class="student-app-nav" aria-label="Student app navigation">
+    <a
+      href="{{ url_for('student.dashboard') }}"
+      aria-label="Dashboard"
+      {% if request.endpoint == 'student.dashboard' %}aria-current="page"{% endif %}
+    >
+      <i class="fa-solid fa-house" aria-hidden="true"></i>
+      <span>Home</span>
+    </a>
+    <a
+      href="{{ url_for('student.application') }}"
+      aria-label="Application"
+      {% if request.endpoint == 'student.application' %}aria-current="page"{% endif %}
+    >
+      <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+      <span>Apply</span>
+    </a>
+    <a
+      href="{{ url_for('student.assessment_list') }}"
+      aria-label="Aptitude Test"
+      {% if request.endpoint in ['student.assessment_list', 'student.take_assessment', 'student.assessment_result'] %}aria-current="page"{% endif %}
+    >
+      <i class="fa-solid fa-brain" aria-hidden="true"></i>
+      <span>Test</span>
+    </a>
+    <a
+      href="{{ url_for('student.interview_schedule') }}"
+      {% if request.endpoint == 'student.interview_schedule' %}aria-current="page"{% endif %}
+    >
+      <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
+      <span>Interview</span>
+    </a>
+    <a
+      href="{{ url_for('student.announcements') }}"
+      aria-label="Announcements"
+      {% if request.endpoint == 'student.announcements' %}aria-current="page"{% endif %}
+    >
+      <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+      <span>Updates</span>
+    </a>
+  </nav>
+  {% endif %}
 </div>
 <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
 <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>

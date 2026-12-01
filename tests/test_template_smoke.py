@@ -77,6 +77,7 @@ def test_pwa_assets_and_manifest_are_available(client):
         "/static/images/icon-192.png",
         "/static/images/icon-512.png",
         "/static/images/maskable-icon-512.png",
+        "/static/css/student-app.css",
         "/service-worker.js",
         "/offline",
     ]:
@@ -113,6 +114,12 @@ def test_dashboard_and_admin_pages_render(client, app):
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} -> {resp.status_code}"
     dashboard_html = client.get("/student/dashboard").get_data(as_text=True)
+    assert 'class="app-layout student-app-layout"' in dashboard_html
+    assert 'aria-label="Student app navigation"' in dashboard_html
+    assert 'href="/student/application"' in dashboard_html
+    assert 'href="/student/assessment"' in dashboard_html
+    assert 'href="/student/interview"' in dashboard_html
+    assert 'href="/student/announcements"' in dashboard_html
     assert "css/admin.css" not in dashboard_html
     assert "Latest updates" not in dashboard_html
     assert dashboard_html.index('class="sd-summary-grid"') > dashboard_html.index(
@@ -126,9 +133,11 @@ def test_dashboard_and_admin_pages_render(client, app):
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} -> {resp.status_code}"
     applicants_html = client.get("/admin/applicants").get_data(as_text=True)
+    admin_dashboard_html = client.get("/admin/dashboard").get_data(as_text=True)
     assert 'class="card admin-applicant-filters"' in applicants_html
     assert "css/admin.css" in applicants_html
     assert 'class="app-layout admin-layout"' in applicants_html
+    assert "student-app-nav" not in admin_dashboard_html
 
 
 def test_student_dashboard_without_application_renders(client, app):
