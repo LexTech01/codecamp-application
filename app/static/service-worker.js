@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "cellusys-pwa-v3";
+const CACHE_NAME = "cellusys-pwa-v4";
 const OFFLINE_URL = "/offline";
 const APP_SHELL = [
   "/offline",
@@ -18,9 +18,20 @@ const APP_SHELL = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)),
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        cache.addAll(
+          APP_SHELL.map((url) => new Request(url, { cache: "reload" })),
+        ),
+      ),
   );
-  self.skipWaiting();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") {
+    event.waitUntil(self.skipWaiting());
+  }
 });
 
 self.addEventListener("activate", (event) => {
@@ -59,7 +70,7 @@ self.addEventListener("fetch", (event) => {
       caches.match(event.request).then(
         (cached) =>
           cached ||
-          fetch(event.request).then((response) => {
+          fetch(new Request(event.request, { cache: "reload" })).then((response) => {
             if (response.ok) {
               const copy = response.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));

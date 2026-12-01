@@ -86,6 +86,20 @@ def test_pwa_assets_and_manifest_are_available(client):
         response = client.get(path)
         assert response.status_code == 200, f"{path} -> {response.status_code}"
 
+    landing = client.get("/").get_data(as_text=True)
+    assert 'id="pwa-update-banner"' in landing
+    assert 'id="pwa-update-button"' in landing
+    assert "components.css?v=4" in landing
+    assert "pwa.js?v=4" in landing
+
+    pwa_script = client.get("/static/js/pwa.js").get_data(as_text=True)
+    assert "updatefound" in pwa_script
+    assert "SKIP_WAITING" in pwa_script
+
+    service_worker = client.get("/service-worker.js").get_data(as_text=True)
+    assert 'cellusys-pwa-v4' in service_worker
+    assert 'event.data?.type === "SKIP_WAITING"' in service_worker
+
 
 def test_dashboard_take_page_render(client, app):
     uid = _user(app, "student", "smokestudent@test.com", app_stage="test_invited")
