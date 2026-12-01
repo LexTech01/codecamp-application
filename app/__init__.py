@@ -255,9 +255,11 @@ def seed_database(force=False):
     """Populate database with demo content on first run.
 
     Core content (assessment, questions, announcements, cohorts) is seeded
-    once, in any environment. Demo user accounts (admin@cellusys.com) and
-    their interview slots are only created in debug mode or when SEED_DEMO=1,
-    so a production database never gets publicly-documented credentials.
+    once, in any environment. Existing built-in assessment questions receive
+    missing image references on later runs. Demo user accounts
+    (admin@cellusys.com) and their interview slots are only created in debug
+    mode or when SEED_DEMO=1, so a production database never gets
+    publicly-documented credentials.
     """
     from flask import current_app
     from app.models.user import User
@@ -277,6 +279,49 @@ def seed_database(force=False):
     # even if SEED_DEMO=1 is accidentally set.
     if os.environ.get("FLASK_ENV") == "production":
         create_demo_users = False
+
+    # Older databases may already have the built-in assessment but lack its
+    # image references. Backfill only missing image fields; never overwrite
+    # question content or image references customized by an administrator.
+    existing_assessment = Assessment.query.filter_by(
+        title=PUZZLE_ASSESSMENT["title"]
+    ).first()
+    if existing_assessment:
+        existing_questions = {
+            question.order_num: question
+            for question in Question.query.filter_by(
+                assessment_id=existing_assessment.id
+            ).all()
+        }
+        images_updated = False
+        for order_num, item in enumerate(PUZZLE_QUESTIONS, start=1):
+            question = existing_questions.get(order_num)
+            if not question or question.question_text != item["text"]:
+                continue
+
+            expected_question_image = item.get("question_image")
+            if expected_question_image and not question.question_image:
+                question.question_image = expected_question_image
+                images_updated = True
+
+            expected_option_images = item.get("option_images") or []
+            if any(expected_option_images):
+                current_option_images = list(question.option_images or [])
+                option_images_updated = False
+                if len(current_option_images) < len(expected_option_images):
+                    current_option_images.extend(
+                        [None] * (len(expected_option_images) - len(current_option_images))
+                    )
+                for index, image in enumerate(expected_option_images):
+                    if image and not current_option_images[index]:
+                        current_option_images[index] = image
+                        option_images_updated = True
+                if option_images_updated:
+                    question.option_images = current_option_images
+                    images_updated = True
+
+        if images_updated:
+            db.session.commit()
 
     # Seed gallery images (idempotent — only when the table is empty).
     from app.models.gallery import GalleryItem

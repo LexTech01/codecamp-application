@@ -1,6 +1,6 @@
 """Regression tests for assessment submission and retake flow."""
 from datetime import datetime, timezone
-from app import db
+from app import db, seed_database
 from app.models.user import User
 from app.models.application import Application
 from app.models.assessment import Assessment, Question, TestAttempt
@@ -154,6 +154,35 @@ def test_take_page_renders_images_and_variable_options(client, app):
     assert "Var?" in html
     assert "option_images" in html
     assert "questionImageWrap" in html
+
+
+def test_seed_database_backfills_missing_builtin_assessment_images(app):
+    with app.app_context():
+        seed_database(force=True)
+        question_with_option_images = Question.query.filter_by(
+            order_num=1
+        ).first()
+        question_with_question_image = Question.query.filter_by(
+            order_num=3
+        ).first()
+        question_with_option_images.option_images = [
+            "custom-option.jpg",
+            None,
+            None,
+            None,
+        ]
+        question_with_question_image.question_image = None
+        db.session.commit()
+
+        seed_database()
+
+        assert question_with_option_images.option_images == [
+            "custom-option.jpg",
+            "q1_opt1_pot.jpg",
+            "q1_opt2_tomato.jpg",
+            "q1_opt3_green_pepper.jpg",
+        ]
+        assert question_with_question_image.question_image == "q3_question.jpg"
 
 
 def test_nullable_correct_answer_excluded_from_scoring(client, app):
