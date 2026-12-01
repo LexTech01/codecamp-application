@@ -2,9 +2,6 @@
   <button class="mobile-menu-btn" aria-label="Open menu">
     <i class="fa-solid fa-bars"></i>
   </button>
-  {% if not current_user.is_admin %}
-  <div class="student-app-title">Student portal</div>
-  {% endif %}
   <div class="flex items-center gap-2" style="margin-left: auto">
     <button type="button" class="pwa-install-button" id="pwa-install-button" hidden>
       <i class="fa-solid fa-download" aria-hidden="true"></i>

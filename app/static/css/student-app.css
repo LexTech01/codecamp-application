@@ -1,4 +1,3 @@
-.student-app-title,
 .student-app-nav {
   display: none;
 }
@@ -31,14 +30,6 @@
     align-items: center;
     padding-bottom: 14px;
     border-bottom: 1px solid var(--border-color);
-  }
-
-  .student-app-title {
-    display: block;
-    margin-right: auto;
-    color: var(--text-primary);
-    font-size: 1rem;
-    font-weight: 700;
   }
 
   .student-app-layout .pwa-install-button {

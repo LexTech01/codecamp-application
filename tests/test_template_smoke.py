@@ -69,14 +69,16 @@ def test_public_pages_render(client, app):
 def test_pwa_assets_and_manifest_are_available(client):
     manifest = client.get("/static/manifest.webmanifest")
     assert manifest.status_code == 200
-    assert manifest.get_json()["start_url"] == "/"
-    assert manifest.get_json()["scope"] == "/"
-    assert manifest.get_json()["display"] == "standalone"
+    manifest_data = manifest.get_json()
+    assert manifest_data["start_url"] == "/"
+    assert manifest_data["scope"] == "/"
+    assert manifest_data["display"] == "standalone"
+    assert manifest_data["icons"][0]["src"] == "/static/images/cellusys-app-icon-192.png"
 
     for path in [
-        "/static/images/icon-192.png",
-        "/static/images/icon-512.png",
-        "/static/images/maskable-icon-512.png",
+        "/static/images/cellusys-app-icon-192.png",
+        "/static/images/cellusys-app-icon-512.png",
+        "/static/images/cellusys-app-maskable-512.png",
         "/static/css/student-app.css",
         "/service-worker.js",
         "/offline",
@@ -116,6 +118,7 @@ def test_dashboard_and_admin_pages_render(client, app):
     dashboard_html = client.get("/student/dashboard").get_data(as_text=True)
     assert 'class="app-layout student-app-layout"' in dashboard_html
     assert 'aria-label="Student app navigation"' in dashboard_html
+    assert 'class="student-app-title"' not in dashboard_html
     assert 'href="/student/application"' in dashboard_html
     assert 'href="/student/assessment"' in dashboard_html
     assert 'href="/student/interview"' in dashboard_html

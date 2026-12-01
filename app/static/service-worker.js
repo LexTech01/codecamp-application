@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "cellusys-pwa-v2";
+const CACHE_NAME = "cellusys-pwa-v3";
 const OFFLINE_URL = "/offline";
 const APP_SHELL = [
   "/offline",
@@ -11,6 +11,9 @@ const APP_SHELL = [
   "/static/css/student-app.css",
   "/static/css/admin.css",
   "/static/js/app.js",
+  "/static/images/cellusys-app-icon-192.png",
+  "/static/images/cellusys-app-icon-512.png",
+  "/static/images/cellusys-app-maskable-512.png",
 ];
 
 self.addEventListener("install", (event) => {
