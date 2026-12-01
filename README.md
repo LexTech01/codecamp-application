@@ -50,6 +50,10 @@ with `flask db upgrade` before deploying. Admins must enable notifications
 separately in each browser/device. Desktop browsers can notify without
 installing the portal; iPhone/iPad web push requires adding the site to the
 Home Screen first. OS/browser notification settings can still block delivery.
+On Render's Free web plan, the service can sleep when idle; the worker and
+schedule run inside that service, so scheduled reminders and push delivery may
+be delayed or paused while it sleeps. Reliable scheduled delivery requires an
+always-on service or an external scheduler/worker.
 
 Generate a key pair with Node.js. This is independent of the broken Python
 3.15 CFFI environment:

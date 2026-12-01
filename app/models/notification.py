@@ -19,3 +19,7 @@ class Notification(db.Model):
     push_attempts = db.Column(db.Integer, nullable=False, default=0)
     push_error = db.Column(db.String(500))
     push_updated_at = db.Column(db.DateTime(timezone=True))
+    # Subscription IDs that have already received a push, plus permanent
+    # failures. This lets retries target only devices that still need delivery.
+    push_completed_subscription_ids = db.Column(db.JSON, nullable=False, default=list)
+    push_failed_subscription_ids = db.Column(db.JSON, nullable=False, default=list)

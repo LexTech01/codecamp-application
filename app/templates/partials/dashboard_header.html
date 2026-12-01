@@ -20,24 +20,21 @@
       <span class="push-control-status" role="status" aria-live="polite"></span>
     </div>
     <div class="dropdown notif-dropdown">
-      <div
+      <button
+        type="button"
         class="notif-bell"
-        {%
-        if
-        not
-        current_user.is_admin
-        %}
-        data-notifications-href="{{ url_for('student.announcements') }}"
-        {%
-        endif
-        %}
+        aria-label="Notifications"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="notification-menu"
+        {% if not current_user.is_admin %}data-notifications-href="{{ url_for('student.announcements') }}"{% endif %}
       >
         <i class="fa-solid fa-bell"></i>
         {% if unread_notifications > 0 %}
         <span class="notif-badge">{{ unread_notifications }}</span>
         {% endif %}
-      </div>
-      <div class="dropdown-menu notif-menu">
+      </button>
+      <div class="dropdown-menu notif-menu" id="notification-menu">
         <div class="notif-menu-head">
           <strong>Notifications</strong>
           <a href="#" class="mark-all-read">Mark all read</a>

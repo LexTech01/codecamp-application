@@ -7,6 +7,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (!bell || !dropdown) return;
 
+  const setOpen = (open) => {
+    dropdown.classList.toggle("open", open);
+    bell.setAttribute("aria-expanded", String(open));
+  };
+
   bell.addEventListener("click", (e) => {
     e.stopPropagation();
     const mobile = window.matchMedia("(max-width: 1024px)").matches;
@@ -15,11 +20,19 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.href = target;
       return;
     }
-    dropdown.classList.toggle("open");
-    loadNotifications();
+    const open = !dropdown.classList.contains("open");
+    setOpen(open);
+    if (open) loadNotifications();
   });
 
-  document.addEventListener("click", () => dropdown.classList.remove("open"));
+  document.addEventListener("click", () => setOpen(false));
+
+  dropdown.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      setOpen(false);
+      bell.focus();
+    }
+  });
 
   dropdown.addEventListener("click", (e) => e.stopPropagation());
 
@@ -35,7 +48,10 @@ document.addEventListener("DOMContentLoaded", () => {
         i.classList.add("read");
       });
       const badge = document.querySelector(".notif-badge");
-      if (badge) badge.style.display = "none";
+      if (badge) {
+        badge.textContent = "0";
+        badge.style.display = "none";
+      }
     });
 
   async function loadNotifications() {
@@ -54,9 +70,35 @@ document.addEventListener("DOMContentLoaded", () => {
       data.forEach((n) => {
         const item = document.createElement("a");
         const link = n.link || "#";
-        item.href = link.startsWith("/") || link === "#" ? link : "#";
+        item.href = (link.startsWith("/") && !link.startsWith("//")) || link === "#" ? link : "#";
         item.className = `notif-item ${n.is_read ? "read" : "unread"}`;
         item.dataset.id = n.id;
+
+        item.addEventListener("click", async (e) => {
+          if (
+            !item.classList.contains("unread") ||
+            e.button !== 0 ||
+            e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
+          ) return;
+          e.preventDefault();
+          const destination = item.href;
+          try {
+            await Cellusys.fetchJSON(`/api/notifications/${n.id}/read`, {
+              method: "POST",
+            });
+            item.classList.remove("unread");
+            item.classList.add("read");
+            const badge = document.querySelector(".notif-badge");
+            if (badge) {
+              const remaining = Math.max(0, (Number(badge.textContent) || 0) - 1);
+              badge.textContent = String(remaining);
+              badge.style.display = remaining ? "" : "none";
+            }
+          } catch (error) {
+            console.error("Could not mark notification read", error);
+          }
+          window.location.assign(destination);
+        });
 
         const dot = document.createElement("div");
         dot.className = "notif-item-dot";

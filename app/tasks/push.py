@@ -121,8 +121,11 @@ def send_push_notification(self, notification_id):
         db.session.commit()
         return {"skipped": "recipient is not an active admin"}
 
+    completed_ids = set(notification.push_completed_subscription_ids or [])
+    failed_ids = set(notification.push_failed_subscription_ids or [])
     subscriptions = PushSubscription.query.filter_by(user_id=user.id).all()
-    if not subscriptions:
+    subscriptions = [s for s in subscriptions if s.id not in completed_ids]
+    if not subscriptions and not completed_ids:
         notification.push_status = "skipped"
         notification.push_error = "No browser subscriptions are registered."
         notification.push_updated_at = _now_utc()
@@ -134,51 +137,75 @@ def send_push_notification(self, notification_id):
     )
     if not link.startswith("/") or link.startswith("//"):
         link = "/admin/dashboard"
-    payload = json.dumps({
-        "title": notification.title[:120],
-        "body": (notification.message or "")[:300],
-        "url": link,
-    })
     delivered = 0
     expired = 0
     transient_errors = []
     permanent_errors = []
 
-    for subscription in subscriptions:
+    # Tag lets browsers collapse a duplicate if the provider accepted a send
+    # but the worker lost its response before recording success.
+    payload = json.dumps({
+        "title": notification.title[:120],
+        "body": (notification.message or "")[:300],
+        "url": link,
+        "tag": f"cellusys-notification-{notification.id}",
+    })
+
+    for candidate in subscriptions:
+        # Recheck ownership under a row lock. A browser can transfer a shared
+        # endpoint to another account between task enqueue and delivery.
+        subscription = (
+            PushSubscription.query.filter_by(id=candidate.id, user_id=user.id)
+            .with_for_update().first()
+        )
+        if subscription is None:
+            continue
         try:
             _send_payload(subscription, payload)
             delivered += 1
+            completed_ids.add(subscription.id)
+            notification.push_completed_subscription_ids = sorted(completed_ids)
+            db.session.commit()
         except PushDeliveryError as exc:
             error, status_code = str(exc), exc.status_code
             if status_code in (404, 410):
                 db.session.delete(subscription)
                 expired += 1
+                completed_ids.add(subscription.id)
             elif status_code is None or status_code in (408, 425, 429) or status_code >= 500:
                 transient_errors.append(error)
             else:
                 permanent_errors.append(error)
+                completed_ids.add(subscription.id)
+                failed_ids.add(subscription.id)
         except (TypeError, ValueError):
             permanent_errors.append("Push payload or VAPID configuration is invalid.")
+            completed_ids.add(subscription.id)
+            failed_ids.add(subscription.id)
+
+        notification.push_completed_subscription_ids = sorted(completed_ids)
+        notification.push_failed_subscription_ids = sorted(failed_ids)
+        db.session.commit()
 
     notification.push_updated_at = _now_utc()
-    if delivered:
-        notification.push_status = "sent"
-        errors = transient_errors + permanent_errors
-        notification.push_error = "; ".join(errors)[:500] if errors else None
-    elif transient_errors and notification.push_attempts < 3:
+    notification.push_failed_subscription_ids = sorted(failed_ids)
+    if transient_errors and notification.push_attempts < 3:
         notification.push_status = "retrying"
-        notification.push_error = "; ".join(transient_errors)[:500]
+        notification.push_error = "; ".join(transient_errors + permanent_errors)[:500]
         db.session.commit()
         raise self.retry(
             exc=RuntimeError("Temporary browser push delivery failure."),
             countdown=60 * notification.push_attempts,
         )
-    elif transient_errors:
+    if transient_errors:
         notification.push_status = "failed"
-        notification.push_error = "; ".join(transient_errors)[:500]
-    elif permanent_errors:
+        notification.push_error = "; ".join(transient_errors + permanent_errors)[:500]
+    elif failed_ids:
         notification.push_status = "failed"
-        notification.push_error = "; ".join(permanent_errors)[:500]
+        notification.push_error = "; ".join(permanent_errors)[:500] or "Some devices rejected the notification."
+    elif delivered or completed_ids:
+        notification.push_status = "sent"
+        notification.push_error = None
     else:
         notification.push_status = "skipped"
         notification.push_error = (

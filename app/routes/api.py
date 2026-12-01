@@ -1,7 +1,7 @@
 """JSON API endpoints for AJAX interactions."""
 import json
 from datetime import datetime, timedelta, timezone
-from flask import Blueprint, request, jsonify, url_for, current_app
+from flask import Blueprint, request, jsonify, url_for, current_app, session
 from flask_login import login_required, current_user
 from app import db, limiter
 from app.models.application import Application
@@ -69,10 +69,10 @@ def save_push_subscription():
         return jsonify({"error": "The browser push keys are invalid."}), 400
 
     hashed_endpoint = endpoint_hash(endpoint)
-    subscription = PushSubscription.query.filter_by(endpoint_hash=hashed_endpoint).first()
+    subscription = PushSubscription.query.filter_by(
+        endpoint_hash=hashed_endpoint
+    ).with_for_update().first()
     now = datetime.now(timezone.utc)
-    if subscription is not None and subscription.user_id != current_user.id:
-        return jsonify({"error": "This browser subscription is already in use."}), 409
     if subscription is None:
         subscription = PushSubscription(
             user_id=current_user.id,
@@ -84,11 +84,15 @@ def save_push_subscription():
         )
         db.session.add(subscription)
     else:
+        # A push endpoint belongs to one browser profile. If another account
+        # is now active in that browser, move only this device to that account.
+        subscription.user_id = current_user.id
         subscription.endpoint = endpoint
         subscription.p256dh = p256dh
         subscription.auth = auth
     subscription.updated_at = now
     db.session.commit()
+    session["push_endpoint_hash"] = hashed_endpoint
     return jsonify({"success": True})
 
 
@@ -107,6 +111,8 @@ def remove_push_subscription():
     if subscription is not None:
         db.session.delete(subscription)
         db.session.commit()
+    if session.get("push_endpoint_hash") == endpoint_hash(endpoint):
+        session.pop("push_endpoint_hash", None)
     return jsonify({"success": True})
 
 

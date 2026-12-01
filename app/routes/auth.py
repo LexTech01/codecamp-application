@@ -151,6 +151,16 @@ def reset_password(token):
 @auth_bp.route("/logout", methods=["POST"])
 def logout():
     if current_user.is_authenticated:
+        from app.models.push_subscription import PushSubscription
+
+        endpoint_hash = session.pop("push_endpoint_hash", None)
+        if endpoint_hash:
+            subscription = PushSubscription.query.filter_by(
+                endpoint_hash=endpoint_hash,
+                user_id=current_user.id,
+            ).with_for_update().first()
+            if subscription is not None:
+                db.session.delete(subscription)
         outbox.log(current_user.id, "logout")
         db.session.commit()
     logout_user()

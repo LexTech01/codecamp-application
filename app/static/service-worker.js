@@ -97,6 +97,7 @@ self.addEventListener("push", (event) => {
       body: message.body || "You have an admin update.",
       icon: "/static/images/cellusys.ico",
       badge: "/static/images/cellusys.ico",
+      tag: message.tag || undefined,
       data: { url: message.url || "/admin/dashboard" },
     }),
   );
