@@ -28,6 +28,7 @@ from app.routes.admin import content
 from app.routes.admin import analytics
 from app.routes.admin import users
 from app.routes.admin import push
+from app.routes.admin import maintenance
 
 
 @admin_bp.route("/dashboard")

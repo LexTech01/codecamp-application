@@ -334,8 +334,12 @@ def take_assessment(assessment_id):
     assessment = Assessment.query.get_or_404(assessment_id)
     if not assessment.is_active:
         return redirect(url_for("student.assessment_list"))
-    # Enforce max retry limit
-    app_record = Application.query.filter_by(user_id=current_user.id).first()
+    # Lock the applicant row before checking/creating an attempt. PostgreSQL
+    # holds this lock through commit, so concurrent tabs cannot both create
+    # separate active attempts for the same assessment.
+    app_record = Application.query.filter_by(
+        user_id=current_user.id
+    ).with_for_update().first()
     if app_record and (app_record.test_attempts or 0) >= MAX_TEST_ATTEMPTS:
         last = TestAttempt.query.filter_by(
             user_id=current_user.id, assessment_id=assessment_id
@@ -361,10 +365,9 @@ def take_assessment(assessment_id):
     if not attempt:
         attempt = TestAttempt(user_id=current_user.id, assessment_id=assessment_id)
         db.session.add(attempt)
-        db.session.commit()
         if app_record and app_record.pipeline_stage == "test_invited":
             outbox.log(current_user.id, "test_started")
-            db.session.commit()
+        db.session.commit()
     question_objs = Question.query.filter_by(assessment_id=assessment_id).order_by(Question.order_num, Question.id).all()
     questions = []
     for q in question_objs:

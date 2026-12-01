@@ -140,15 +140,15 @@ def reset_password(token):
         user.set_password(form.password.data)
         user.clear_reset_token()
         user.session_version += 1  # invalidate all existing sessions
-        db.session.commit()
         outbox.log(user.id, "password_reset", "Password reset completed")
+        db.session.commit()
         flash("Password reset successfully. Please sign in.", "success")
         return redirect(url_for("auth.login"))
 
     return render_template("auth/reset_password.html", form=form, token=token)
 
 
-@auth_bp.route("/logout")
+@auth_bp.route("/logout", methods=["POST"])
 def logout():
     if current_user.is_authenticated:
         outbox.log(current_user.id, "logout")

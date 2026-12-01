@@ -71,10 +71,13 @@
     </a>
   </nav>
   <div class="sidebar-footer">
-    <a href="{{ url_for('auth.logout') }}" class="sidebar-link">
-      <span class="icon"><i class="fa-solid fa-right-from-bracket"></i></span>
-      Logout
-    </a>
+    <form action="{{ url_for('auth.logout') }}" method="post" class="sidebar-logout-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="sidebar-link">
+        <span class="icon"><i class="fa-solid fa-right-from-bracket"></i></span>
+        Logout
+      </button>
+    </form>
   </div>
 </aside>
 <div class="sidebar-overlay"></div>

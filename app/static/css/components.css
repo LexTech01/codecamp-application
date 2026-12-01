@@ -661,6 +661,19 @@ select.form-select[size] {
   border-top: 1px solid var(--border-color);
 }
 
+.sidebar-logout-form {
+  margin: 0;
+}
+
+.sidebar-logout-form .sidebar-link {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 /* ── Progress ── */
 .progress-bar {
   height: 6px;
