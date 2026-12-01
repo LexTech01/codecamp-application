@@ -55,6 +55,13 @@ def test_push_config_is_admin_only_and_never_returns_private_key(client, app):
     assert client.get("/api/push/config").get_json()["enabled"] is True
 
 
+def test_push_control_hides_notification_settings_fetch_error(client):
+    response = client.get("/static/js/admin-push.js")
+
+    assert response.status_code == 200
+    assert b"Could not check notification settings. Reload to try again." not in response.data
+
+
 def test_student_can_register_and_remove_a_subscription(client, app):
     student_id = _create_user(app, "push-student-save@test.com", "student")
     app.config.update(

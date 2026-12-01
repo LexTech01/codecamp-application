@@ -47,8 +47,9 @@
     try {
       pushConfig = await Cellusys.fetchJSON(configUrl);
     } catch (error) {
+      console.error("Could not load browser push configuration", error);
       setLabel("Alerts unavailable");
-      setStatus("Could not check notification settings. Reload to try again.");
+      button.disabled = false;
       return;
     }
     if (!pushConfig.enabled) {
@@ -85,6 +86,11 @@
 
   button.addEventListener("click", async () => {
     button.disabled = true;
+    if (!pushConfig) {
+      await initialize();
+      return;
+    }
+
     try {
       if (subscription) {
         await Cellusys.fetchJSON(subscriptionUrl, {
