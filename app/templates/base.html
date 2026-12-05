@@ -52,27 +52,6 @@
     endif
     %}
   >
-    <aside
-      class="pwa-update-banner"
-      id="pwa-update-banner"
-      role="status"
-      aria-live="polite"
-      aria-label="App update available"
-      hidden
-    >
-      <div class="pwa-update-copy">
-        <strong>Update available</strong>
-        <p>A new version is ready. Update now to get the latest improvements.</p>
-      </div>
-      <div class="pwa-update-actions">
-        <button class="btn btn-primary" id="pwa-update-button" type="button">
-          Update now
-        </button>
-        <button class="btn btn-ghost" id="pwa-update-dismiss" type="button">
-          Later
-        </button>
-      </div>
-    </aside>
     {% with messages = get_flashed_messages(with_categories=true) %} {% if
     messages %} {% set flash_icons =
     {'success':'fa-circle-check','error':'fa-circle-xmark','info':'fa-circle-info','warning':'fa-triangle-exclamation','message':'fa-circle-info'}

@@ -32,9 +32,6 @@
     border-bottom: 1px solid var(--border-color);
   }
 
-  .student-app-layout .pwa-install-button {
-    display: none !important;
-  }
 }
 
 @media (display-mode: standalone) and (min-width: 1025px) {

@@ -3,10 +3,6 @@
     <i class="fa-solid fa-bars"></i>
   </button>
   <div class="flex items-center gap-2" style="margin-left: auto">
-    <button type="button" class="pwa-install-button" id="pwa-install-button" hidden>
-      <i class="fa-solid fa-download" aria-hidden="true"></i>
-      <span>Install app</span>
-    </button>
     <div
       class="push-control"
       id="browser-push-control"
@@ -75,23 +71,6 @@
 </div>
 
 <style>
-  .pwa-install-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-height: 36px;
-    padding: 6px 10px;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    background: var(--bg-tertiary);
-    color: var(--text-primary);
-    font: inherit;
-    font-size: 0.8rem;
-    cursor: pointer;
-  }
-  .pwa-install-button[hidden] {
-    display: none;
-  }
   .notif-menu {
     width: min(360px, calc(100vw - 24px));
     min-width: 0;

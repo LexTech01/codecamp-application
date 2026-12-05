@@ -1,23 +1,5 @@
 (() => {
-  const installButton = document.getElementById("pwa-install-button");
-  const updateBanner = document.getElementById("pwa-update-banner");
-  const updateButton = document.getElementById("pwa-update-button");
-  const dismissUpdateButton = document.getElementById("pwa-update-dismiss");
-  let installPrompt = null;
-  let registration = null;
-  let updateDismissed = false;
   let reloadAfterUpdate = false;
-
-  function showUpdatePrompt() {
-    if (
-      updateBanner &&
-      !updateDismissed &&
-      registration?.waiting &&
-      navigator.serviceWorker.controller
-    ) {
-      updateBanner.hidden = false;
-    }
-  }
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -29,21 +11,41 @@
     window.addEventListener("load", () => {
       navigator.serviceWorker
         .register("/service-worker.js", { scope: "/" })
-        .then((serviceWorkerRegistration) => {
-          registration = serviceWorkerRegistration;
-          showUpdatePrompt();
+        .then((registration) => {
+          let activationRequestedFor = null;
+          const activateWorker = (worker) => {
+            if (!worker || worker === activationRequestedFor) return;
+            activationRequestedFor = worker;
 
-            const watchInstallingWorker = () => {
+            if (navigator.serviceWorker.controller) {
+              reloadAfterUpdate = true;
+            }
+            worker.postMessage({ type: "SKIP_WAITING" });
+          };
+
+          const activateWaitingWorker = () => {
+            activateWorker(registration.waiting);
+          };
+
+          const watchInstallingWorker = () => {
             const installingWorker = registration.installing;
             if (!installingWorker) return;
 
             installingWorker.addEventListener("statechange", () => {
-              if (installingWorker.state === "installed") showUpdatePrompt();
+              if (installingWorker.state === "installed") {
+                activateWorker(installingWorker);
+              }
             });
-            };
+          };
 
-            registration.addEventListener("updatefound", watchInstallingWorker);
-            watchInstallingWorker();
+          registration.addEventListener("updatefound", watchInstallingWorker);
+          activateWaitingWorker();
+          watchInstallingWorker();
+
+          // Check on every page load so deployments are picked up promptly.
+          registration.update().catch((error) => {
+            console.error("Service worker update check failed", error);
+          });
         })
         .catch((error) => {
           console.error("Service worker registration failed", error);
@@ -51,39 +53,4 @@
     });
   }
 
-  updateButton?.addEventListener("click", () => {
-    const waitingWorker = registration?.waiting;
-    if (!waitingWorker) return;
-
-    reloadAfterUpdate = true;
-    updateButton.disabled = true;
-    updateButton.textContent = "Updating...";
-    waitingWorker.postMessage({ type: "SKIP_WAITING" });
-  });
-
-  dismissUpdateButton?.addEventListener("click", () => {
-    updateDismissed = true;
-    if (updateBanner) updateBanner.hidden = true;
-  });
-
-  window.addEventListener("beforeinstallprompt", (event) => {
-    event.preventDefault();
-    installPrompt = event;
-    if (installButton) installButton.hidden = false;
-  });
-
-  if (installButton) {
-    installButton.addEventListener("click", async () => {
-      if (!installPrompt) return;
-      installPrompt.prompt();
-      await installPrompt.userChoice;
-      installPrompt = null;
-      installButton.hidden = true;
-    });
-  }
-
-  window.addEventListener("appinstalled", () => {
-    installPrompt = null;
-    if (installButton) installButton.hidden = true;
-  });
 })();
