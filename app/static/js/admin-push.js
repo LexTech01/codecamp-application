@@ -71,10 +71,10 @@
       subscription = await registration.pushManager.getSubscription();
       if (subscription) {
         await saveSubscription(subscription);
-        setLabel("Turn off alerts");
+        setLabel("Turn off push notifications");
         setStatus("Alerts are enabled for this browser.");
       } else {
-        setLabel("Enable alerts");
+        setLabel("Enable push notifications");
         setStatus("Notifications appear on this device when the browser is closed.");
       }
       button.disabled = false;
@@ -99,7 +99,7 @@
         });
         await subscription.unsubscribe();
         subscription = null;
-        setLabel("Enable alerts");
+        setLabel("Enable push notifications");
         setStatus("Alerts are off for this browser.");
         return;
       }
@@ -120,14 +120,14 @@
         applicationServerKey: applicationServerKey(pushConfig.public_key),
       });
       await saveSubscription(subscription);
-      setLabel("Turn off alerts");
+      setLabel("Turn off push notifications");
       setStatus("Alerts are enabled for this browser.");
     } catch (error) {
       if (subscription && Notification.permission === "granted") {
-        setLabel("Enable alerts");
+        setLabel("Enable push notifications");
         setStatus("Could not save this subscription. Try again.");
       } else {
-        setLabel("Enable alerts");
+        setLabel("Enable push notifications");
         setStatus("Could not update notification settings. Try again.");
       }
       subscription = null;

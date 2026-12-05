@@ -7,6 +7,25 @@ endblock %} {% block content %}
 </div>
 
 <div class="dashboard-grid" data-aos="fade-up">
+  <div class="card col-12 push-settings-card">
+    <div class="push-settings-copy">
+      <h2>Push notifications</h2>
+      <p>Want to receive push notifications on this device?</p>
+    </div>
+    <div
+      class="push-control"
+      id="browser-push-control"
+      data-config-url="{{ url_for('api.push_config') }}"
+      data-subscription-url="{{ url_for('api.save_push_subscription') }}"
+    >
+      <button type="button" class="push-control-button" disabled>
+        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+        <span>Enable push notifications</span>
+      </button>
+      <span class="push-control-status" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+
   <div class="card col-12">
     <div class="profile-settings-hero" style="padding: 24px 28px">
       <div style="display: flex; align-items: center; gap: 16px">
@@ -70,6 +89,68 @@ endblock %} {% block content %}
 </div>
 
 <style>
+  .push-settings-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 22px 28px;
+  }
+  .push-settings-copy h2 {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 1rem;
+  }
+  .push-settings-copy p {
+    margin: 5px 0 0;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+  }
+  .push-control {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .push-control-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .push-control-button:hover:not(:disabled) {
+    border-color: var(--accent-primary);
+  }
+  .push-control-button:disabled {
+    cursor: default;
+    opacity: 0.65;
+  }
+  .push-control-status {
+    max-width: 280px;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    text-align: right;
+  }
+  @media (max-width: 600px) {
+    .push-settings-card {
+      align-items: flex-start;
+      flex-direction: column;
+      padding: 20px;
+    }
+    .push-control {
+      align-items: flex-start;
+    }
+    .push-control-status {
+      text-align: left;
+    }
+  }
   .pd-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
