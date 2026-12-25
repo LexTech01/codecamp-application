@@ -29,6 +29,8 @@ body {
   position: absolute;
   inset: 0;
   background: linear-gradient(135deg, #071521 0%, #0d2447 33%, #004aad 100%);
+  background-size: 200% 200%;
+  animation: heroGradient 18s ease-in-out infinite;
   z-index: 0;
 }
 
@@ -184,7 +186,7 @@ body {
   width: min(490px, 100%);
   height: min(420px, 52vh);
   border-radius: 16px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 14px 48px rgba(0, 0, 0, 0.2);
   transition: all 0.3s ease-in-out;
   display: flex;
   align-items: center;
@@ -193,7 +195,7 @@ body {
 }
 
 .hero-img:hover {
-  box-shadow: 0 15px 60px rgba(0, 74, 173, 0.2);
+  box-shadow: 0 18px 70px rgba(0, 74, 173, 0.25);
 }
 
 .skewed-bg {
@@ -259,7 +261,7 @@ body {
   font-size: 16px;
   font-weight: 500;
   line-height: 1.7;
-  border: 2px solid var(--accent-primary);
+  border: 1.5px solid var(--accent-primary);
   background: var(--bg-secondary);
   border-radius: 16px;
   padding: 28px;
@@ -295,11 +297,12 @@ body {
 
 .about-container {
   position: relative;
-  width: 260px;
-  min-height: 200px;
-  background: var(--nav-gradient);
+  width: 240px;
+  min-height: 140px;
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--accent-primary);
   border-radius: 16px;
-  padding: 28px 24px;
+  padding: 16px;
   text-align: left;
   overflow: hidden;
   transition: all var(--transition);
@@ -311,29 +314,16 @@ body {
 }
 
 .about-container h3 {
-  color: #fff;
+  color: #004aad;
   font-weight: 800;
   font-size: 19px;
   margin-bottom: 12px;
 }
 
 .about-container p {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 14px;
+  color: var(--text-muted);
+  font-size: 13px;
   line-height: 1.6;
-}
-
-.about-container::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  width: 100px;
-  height: 100px;
-  background: rgba(255, 255, 255, 0.08);
-  z-index: 0;
-  top: 80%;
-  right: -20px;
-  pointer-events: none;
 }
 
 /* ── Programs Section ── */
@@ -623,12 +613,6 @@ body {
 
   #programs .prog-content p {
     font-size: 14px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #programs .prog-cards {
-    transition-duration: 0.01ms;
   }
 }
 
@@ -1028,20 +1012,6 @@ body {
 
 .faq-item.open .faq-answer {
   grid-template-rows: 1fr;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gallery-photo,
-  .gallery-photo img,
-  .faq-item,
-  .faq-question i,
-  .faq-answer {
-    transition: none;
-  }
-
-  .gallery-photo:hover img {
-    transform: none;
-  }
 }
 
 /* ── Contact ── */

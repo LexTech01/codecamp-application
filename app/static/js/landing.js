@@ -52,9 +52,6 @@ document.addEventListener("DOMContentLoaded", () => {
     let pointerStart = null;
     let suppressClick = false;
     let autoplayTimer = null;
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
 
     const updateCarousel = () => {
       const firstSlideOffset = slides[0].offsetLeft;
@@ -89,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     const startAutoplay = () => {
-      if (reducedMotion || slides.length < 2 || autoplayTimer) return;
+      if (slides.length < 2 || autoplayTimer) return;
       autoplayTimer = window.setInterval(() => {
         goToSlide(activeIndex + 1);
       }, 4000);

@@ -577,9 +577,3 @@
     overflow-y: auto;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .auth-container {
-    animation: none;
-  }
-}

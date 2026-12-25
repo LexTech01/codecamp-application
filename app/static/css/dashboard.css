@@ -769,9 +769,3 @@
     padding: 12px 20px;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .sd-step-active .sd-step-node {
-    animation: none;
-  }
-}

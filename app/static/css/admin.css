@@ -617,14 +617,3 @@
     min-height: 0;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-layout .kanban-card {
-    transition: none;
-  }
-
-  .admin-layout .kanban-card:hover,
-  .admin-layout .kanban-card:focus-visible {
-    transform: none;
-  }
-}
