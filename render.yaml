@@ -44,7 +44,7 @@ services:
       - key: VAPID_PRIVATE_KEY
         sync: false
       - key: VAPID_SUBJECT
-        value: "mailto:hello@cellusyscodecamp.com"
+        value: "mailto:hello@cellusyscodecamp.org"
       - key: SENTRY_DSN
         sync: false
       # Render Free has no free background-worker instances, so the Celery

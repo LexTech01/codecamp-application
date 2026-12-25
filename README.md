@@ -71,7 +71,7 @@ The values must come from the same generated pair:
 - Set Render `VAPID_PUBLIC_KEY` to `publicKey`.
 - Set Render `VAPID_PRIVATE_KEY` to `privateKey`.
 - Set Render `VAPID_SUBJECT` to a valid contact such as
-  `mailto:admin@cellusyscodecamp.com`.
+  `mailto:admin@cellusyscodecamp.org`.
 
 The private key is a server secret. Do not add it to Git, paste it into
 frontend code or browser JavaScript, or publish it in screenshots or logs.
@@ -128,7 +128,7 @@ python3 run.py
 - **CodeCamp GH:** Musuku Roundabout, Accra, Ghana
 - **Head Office:** Cellusys Ltd, 7 Bachelors Walk, Dublin D01NH93, Ireland
 - **Phone:** +233 24 123 4567
-- **Web:** https://www.cellusys.com
+- **Web:** https://www.cellusyscodecamp.org
 
 ## Programs
 

@@ -163,12 +163,12 @@ class Config:
     # Email delivery via Resend (HTTPS API — works where outbound SMTP is
     # blocked, e.g. Render Free). EMAIL_FROM must be a Resend-verified domain.
     RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
-    EMAIL_FROM = os.environ.get("EMAIL_FROM", "noreply@cellusys.com")
+    EMAIL_FROM = os.environ.get("EMAIL_FROM", "noreply@cellusyscodecamp.org")
 
     # Browser push for admins and students (private key remains server-side).
     VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
     VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
-    VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:hello@cellusyscodecamp.com")
+    VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:hello@cellusyscodecamp.org")
 
     # Redis
     _redis_url = os.environ.get("REDIS_URL")
