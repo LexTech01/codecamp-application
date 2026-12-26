@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "cellusys-pwa-v8";
+const CACHE_NAME = "cellusys-pwa-v9";
 const OFFLINE_URL = "/offline";
 const APP_SHELL = [
   "/offline",
@@ -67,17 +67,21 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith("/static/")) {
     event.respondWith(
-      caches.match(event.request).then(
-        (cached) =>
-          cached ||
-          fetch(new Request(event.request, { cache: "reload" })).then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-            }
-            return response;
-          }),
-      ),
+      fetch(new Request(event.request, { cache: "reload" }))
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)),
+            );
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cached = await caches.match(event.request);
+          if (cached) return cached;
+          throw new Error(`No cached response available for ${url.pathname}`);
+        }),
     );
   }
 });
