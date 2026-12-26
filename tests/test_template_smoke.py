@@ -118,19 +118,55 @@ def test_dashboard_and_admin_pages_render(client, app):
     _login(client, uid)
     with app.app_context():
         db.session.add(TestAttempt(
+            user_id=uid, assessment_id=aid, score=40.0, earned_points=4,
+            total_points=10, passed=False, answers="{}", time_taken_seconds=90,
+            started_at=datetime.now(timezone.utc),
+            completed_at=datetime.now(timezone.utc),
+        ))
+        db.session.add(TestAttempt(
             user_id=uid, assessment_id=aid, score=100.0, earned_points=10,
             total_points=10, passed=True, answers="{}", time_taken_seconds=60,
             started_at=datetime.now(timezone.utc),
             completed_at=datetime.now(timezone.utc),
         ))
         db.session.commit()
+        passed_attempt_id = TestAttempt.query.filter_by(
+            user_id=uid, assessment_id=aid, passed=True
+        ).one().id
+        failed_attempt_id = TestAttempt.query.filter_by(
+            user_id=uid, assessment_id=aid, passed=False
+        ).one().id
 
     for path in ["/student/dashboard", "/student/announcements",
                  "/student/interview"]:
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} -> {resp.status_code}"
+    result_response = client.get(
+        f"/student/assessment/result/{passed_attempt_id}"
+    )
+    assert result_response.status_code == 200
+    result_html = result_response.get_data(as_text=True)
+    assert 'class="result-page is-pass"' in result_html
+    assert 'aria-label="Score: 100.0 percent"' in result_html
+    assert "Schedule interview" in result_html
+    result_hero = result_html.split('<div class="result-hero">', 1)[1].split(
+        '<div class="result-score-wrap">', 1
+    )[0]
+    assert "Schedule interview" in result_hero
+    assert "Back to dashboard" not in result_html
+    failed_result = client.get(
+        f"/student/assessment/result/{failed_attempt_id}"
+    )
+    assert failed_result.status_code == 200
+    failed_html = failed_result.get_data(as_text=True)
+    assert 'class="result-page needs-work"' in failed_html
+    assert "Retry test (3 left)" in failed_html
+
     dashboard_html = client.get("/student/dashboard").get_data(as_text=True)
+    dashboard_script = client.get("/static/js/dashboard.js").get_data(as_text=True)
     assert 'class="app-layout student-app-layout"' in dashboard_html
+    assert 'id="student-greeting">Hello</span>' in dashboard_html
+    assert "Good morning" in dashboard_script
     assert 'aria-label="Student app navigation"' in dashboard_html
     assert 'class="student-app-title"' not in dashboard_html
     assert 'href="/student/application"' in dashboard_html
@@ -146,9 +182,15 @@ def test_dashboard_and_admin_pages_render(client, app):
     admin_id = _user(app, "admin", "smokedmin@test.com")
     _login(client, admin_id)
     for path in ["/admin/interviews", "/admin/cohorts", "/admin/pipeline",
-                 "/admin/applicants", "/admin/dashboard"]:
+                 "/admin/applicants", "/admin/dashboard",
+                 "/admin/announcements", "/admin/gallery"]:
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} -> {resp.status_code}"
+    for path in ["/admin/announcements", "/admin/gallery"]:
+        html = client.get(path).get_data(as_text=True)
+        assert "data-image-preview" in html
+        assert "data-image-preview-output hidden" in html
+        assert "js/image-upload-preview.js" in html
     applicants_html = client.get("/admin/applicants").get_data(as_text=True)
     admin_dashboard_html = client.get("/admin/dashboard").get_data(as_text=True)
     assert 'class="card admin-applicant-filters"' in applicants_html

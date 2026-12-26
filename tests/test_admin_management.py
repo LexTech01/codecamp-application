@@ -9,6 +9,7 @@ from app.models.notification import Notification
 from app.models.cohort import Cohort
 from app.models.assessment import Assessment, TestAttempt
 from app.models.interview import InterviewSlot, InterviewBooking
+from app.pipeline import pipeline
 from datetime import date, datetime, timedelta
 
 
@@ -84,6 +85,44 @@ def test_applicant_detail_renders_interview_decision(app, client):
     resp = client.get(f"/admin/applicants/{app_id}")
     assert resp.status_code == 200
     assert b"Manage on Interviews page" in resp.data
+
+
+def test_applicants_filter_matches_current_pipeline(app, client):
+    admin_id = _create_admin(app)
+    review_id = _create_student(
+        app, "review@test.com", first="Review", last="Applicant"
+    )
+    submitted_id = _create_student(
+        app, "submitted@test.com", first="Submitted", last="Applicant"
+    )
+    test_id = _create_student(
+        app, "test@test.com", first="Test", last="Applicant"
+    )
+    _submit_application(app, review_id, stage="under_review")
+    _submit_application(app, submitted_id, stage="submitted")
+    _submit_application(app, test_id, stage="test_invited")
+    _login(client, admin_id)
+
+    response = client.get("/admin/applicants?group=new")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert '<option value="new" selected>New Applicants</option>' in html
+    assert "Review Applicant" in html
+    assert "Submitted Applicant" in html
+    assert "Test Applicant" not in html
+    assert '<span class="badge badge-warning">Under Review</span>' in html
+    for pipeline_group in pipeline.KANBAN_MAP:
+        assert f'<option value="{pipeline_group}"' in html
+
+
+def test_kanban_groups_cover_all_pipeline_stages(pipeline):
+    grouped_stages = [
+        stage
+        for stages in pipeline.KANBAN_MAP.values()
+        for stage in stages
+    ]
+    assert sorted(grouped_stages) == sorted(pipeline.STAGES)
 
 
 def test_interviews_page_renders(client, app):

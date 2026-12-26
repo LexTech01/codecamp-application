@@ -154,7 +154,6 @@
 .checklist-item {
   display: flex;
   align-items: center;
-  gap: 12px;
   padding: 12px 0;
   border-bottom: 1px solid var(--border-color);
 }
@@ -605,21 +604,8 @@
 }
 
 .sd-help-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 13px;
+  display: block;
   padding: 18px;
-}
-
-.sd-help-icon {
-  display: grid;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border-radius: 10px;
-  background: var(--color-primary-light);
-  color: var(--accent-primary);
 }
 
 .sd-help-card h2 {

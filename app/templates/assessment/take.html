@@ -11,14 +11,13 @@ endblock %} {% block extra_css %}
 {% endblock %} {% block body %}
 <div
   id="assessmentTest"
-  data-aos="fade-up"
   data-assessment-id="{{ assessment.id }}"
   data-duration="{{ assessment.duration_minutes }}"
 >
   <div class="assessment-layout">
     <aside class="assessment-sidebar">
       <a class="assessment-exit" href="{{ url_for('student.assessment_list') }}"
-        ><i class="fa-solid fa-arrow-left"></i> Exit Test</a
+        >Exit Test</a
       >
       <div class="assessment-title">{{ assessment.title }}</div>
       <div class="timer-display">
@@ -41,7 +40,7 @@ endblock %} {% block extra_css %}
       </div>
       <div class="question-nav-grid" id="questionNav"></div>
       <button class="btn btn-primary btn-block" id="submitTest">
-        <i class="fa-solid fa-paper-plane"></i> Submit Test
+        Submit Test
       </button>
     </aside>
     <main class="assessment-main">
@@ -56,22 +55,22 @@ endblock %} {% block extra_css %}
       </div>
       <nav class="assessment-nav">
         <button class="btn btn-secondary" id="prevQuestion">
-          <i class="fa-solid fa-arrow-left"></i> Previous
+          Previous
         </button>
         <button class="btn btn-primary" id="nextQuestion">
-          Next <i class="fa-solid fa-arrow-right"></i>
+          Next
         </button>
       </nav>
     </main>
   </div>
   <div class="assessment-mobile-bar">
-    <button class="btn btn-secondary" id="prevQuestionMobile">
+    <button class="btn btn-secondary" id="prevQuestionMobile" aria-label="Previous question">
       <i class="fa-solid fa-arrow-left"></i>
     </button>
     <button class="btn btn-primary btn-block" id="nextQuestionMobile">
       Next
     </button>
-    <button class="btn btn-primary" id="submitTestMobile">
+    <button class="btn btn-primary" id="submitTestMobile" aria-label="Submit test">
       <i class="fa-solid fa-check"></i>
     </button>
   </div>

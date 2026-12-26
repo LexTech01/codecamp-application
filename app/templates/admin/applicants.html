@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-header">
   <h1>Applicant Management</h1>
-  <p>{{ pagination.total }} applicant{% if pagination.total != 1 %}s{% endif %} {% if stage %}in <strong>{{ stage|replace('_',' ')|title }}</strong>{% endif %}{% if q %} matching "<strong>{{ q }}</strong>"{% endif %}</p>
+  <p>{{ pagination.total }} applicant{% if pagination.total != 1 %}s{% endif %} {% if group %}in <strong>{{ group_label }}</strong>{% elif stage %}in <strong>{{ stage_label }}</strong>{% endif %}{% if q %} matching "<strong>{{ q }}</strong>"{% endif %}</p>
 </div>
 
 <form method="GET" class="card admin-applicant-filters" style="margin-bottom:24px;padding:20px">
@@ -14,17 +14,17 @@
       <input type="text" id="search" name="q" value="{{ q }}" placeholder="Name or email..." class="form-input">
     </div>
     <div class="form-group" style="margin-bottom:0;min-width:0">
-      <label class="form-label" for="stage">Pipeline Stage</label>
-      <select name="stage" id="stage" class="form-select">
+      <label class="form-label" for="group">Pipeline Stage</label>
+      <select name="group" id="group" class="form-select">
         <option value="">All Stages</option>
-        {% for s in pipeline_stages %}
-        <option value="{{ s }}" {% if stage == s %}selected{% endif %}>{{ s|replace('_',' ')|title }}</option>
+        {% for group_value, group_name in pipeline_groups %}
+        <option value="{{ group_value }}" {% if group == group_value %}selected{% endif %}>{{ group_name }}</option>
         {% endfor %}
       </select>
     </div>
     <button type="submit" class="btn btn-primary" style="height:44px">Filter</button>
-    <a href="{{ url_for('admin.export_applicants', q=q, stage=stage) }}" class="btn btn-ghost" style="height:44px"><i class="fa-solid fa-file-excel" style="margin-right:6px"></i>Export Excel</a>
-    {% if q or stage %}
+    <a href="{{ url_for('admin.export_applicants', q=q, group=group, stage=stage) }}" class="btn btn-ghost" style="height:44px"><i class="fa-solid fa-file-excel" style="margin-right:6px"></i>Export Excel</a>
+    {% if q or group or stage %}
     <a href="{{ url_for('admin.applicants') }}" class="btn btn-ghost" style="height:44px">Clear</a>
     {% endif %}
   </div>
@@ -65,6 +65,7 @@
             <td>
               {% set stage_colors = {
                 "submitted": "badge-muted",
+                "under_review": "badge-warning",
                 "test_invited": "badge-info",
                 "test_completed": "badge-primary",
                 "interview_scheduled": "badge-warning",
@@ -101,13 +102,13 @@
 {% if pagination and pagination.pages > 1 %}
 <div class="flex justify-center gap-1" style="margin-top:24px;flex-wrap:wrap">
   {% if pagination.has_prev %}
-  <a href="{{ url_for('admin.applicants', q=q, stage=stage, page=pagination.prev_num) }}" class="btn btn-ghost btn-sm">&laquo; Prev</a>
+  <a href="{{ url_for('admin.applicants', q=q, group=group, stage=stage, page=pagination.prev_num) }}" class="btn btn-ghost btn-sm">&laquo; Prev</a>
   {% endif %}
   {% for p in range(1, pagination.pages + 1) %}
-  <a href="{{ url_for('admin.applicants', q=q, stage=stage, page=p) }}" class="btn btn-sm {% if p == pagination.page %}btn-primary{% else %}btn-ghost{% endif %}">{{ p }}</a>
+  <a href="{{ url_for('admin.applicants', q=q, group=group, stage=stage, page=p) }}" class="btn btn-sm {% if p == pagination.page %}btn-primary{% else %}btn-ghost{% endif %}">{{ p }}</a>
   {% endfor %}
   {% if pagination.has_next %}
-  <a href="{{ url_for('admin.applicants', q=q, stage=stage, page=pagination.next_num) }}" class="btn btn-ghost btn-sm">Next &raquo;</a>
+  <a href="{{ url_for('admin.applicants', q=q, group=group, stage=stage, page=pagination.next_num) }}" class="btn btn-ghost btn-sm">Next &raquo;</a>
   {% endif %}
 </div>
 {% endif %}

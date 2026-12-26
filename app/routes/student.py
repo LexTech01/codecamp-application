@@ -55,7 +55,7 @@ def check_stage_access(allowed_stages):
 def dashboard():
     app_record = Application.query.filter_by(user_id=current_user.id).first()
     booking = InterviewBooking.query.filter_by(user_id=current_user.id).filter(
-        InterviewBooking.status.in_(["scheduled"])
+        InterviewBooking.status.in_(["scheduled", "approved", "completed"])
     ).first()
     test_attempt = TestAttempt.query.filter_by(user_id=current_user.id).order_by(
         TestAttempt.started_at.desc()
@@ -415,7 +415,7 @@ def interview_schedule():
             flash("You must pass the assessment before accessing the interview.", "warning")
             return redirect(url_for("student.dashboard"))
     booking = InterviewBooking.query.filter_by(user_id=current_user.id).filter(
-        InterviewBooking.status.in_(["scheduled", "completed"])
+        InterviewBooking.status.in_(["scheduled", "approved", "completed"])
     ).first()
     interviewer = User.query.filter_by(role="admin").first()
     profile = InterviewerProfile.query.first() if interviewer else None

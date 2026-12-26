@@ -16,6 +16,25 @@ from app.utils import outbox
 from app.utils.csv_export import build_export
 
 
+def _applicant_query(q="", group="", stage=""):
+    query = Application.query.filter_by(is_submitted=True)
+    if q:
+        query = query.join(User).filter(
+            db.or_(
+                User.first_name.ilike(f"%{q}%"),
+                User.last_name.ilike(f"%{q}%"),
+                User.email.ilike(f"%{q}%"),
+            )
+        )
+    if group:
+        query = query.filter(
+            Application.pipeline_stage.in_(pipeline.KANBAN_MAP.get(group, []))
+        )
+    if stage:
+        query = query.filter_by(pipeline_stage=stage)
+    return query
+
+
 def _apply_stage_change(app_record, new_stage, rejection_reason=None, allow_interview_decision=False):
     """Transition an application to a new pipeline stage, applying side effects.
 
@@ -79,20 +98,11 @@ def _apply_stage_change(app_record, new_stage, rejection_reason=None, allow_inte
 @admin_required
 def applicants():
     q = request.args.get("q", "")
+    group = request.args.get("group", "")
     stage = request.args.get("stage", "")
     page = request.args.get("page", 1, type=int)
     per_page = 20
-    query = Application.query.filter_by(is_submitted=True)
-    if q:
-        query = query.join(User).filter(
-            db.or_(
-                User.first_name.ilike(f"%{q}%"),
-                User.last_name.ilike(f"%{q}%"),
-                User.email.ilike(f"%{q}%"),
-            )
-        )
-    if stage:
-        query = query.filter_by(pipeline_stage=stage)
+    query = _applicant_query(q=q, group=group, stage=stage)
     pagination = query.order_by(
         Application.field_of_study.asc(),
         Application.country.asc(),
@@ -110,9 +120,15 @@ def applicants():
         applications=pagination.items,
         grouped_applications=grouped_applications,
         pagination=pagination,
-        pipeline_stages=pipeline.STAGES,
+        pipeline_groups=[
+            (pipeline_group, pipeline.KANBAN_LABELS[pipeline_group])
+            for pipeline_group in pipeline.KANBAN_MAP
+        ],
         q=q,
+        group=group,
         stage=stage,
+        group_label=pipeline.KANBAN_LABELS.get(group, ""),
+        stage_label=pipeline.status_label(stage) if stage else "",
     )
 
 
@@ -251,18 +267,9 @@ def bulk_action():
 @admin_required
 def export_applicants():
     q = request.args.get("q", "")
+    group = request.args.get("group", "")
     stage = request.args.get("stage", "")
-    query = Application.query.filter_by(is_submitted=True)
-    if q:
-        query = query.join(User).filter(
-            db.or_(
-                User.first_name.ilike(f"%{q}%"),
-                User.last_name.ilike(f"%{q}%"),
-                User.email.ilike(f"%{q}%"),
-            )
-        )
-    if stage:
-        query = query.filter_by(pipeline_stage=stage)
+    query = _applicant_query(q=q, group=group, stage=stage)
     apps = query.order_by(Application.updated_at.desc()).all()
 
     data, ext, mimetype = build_export(apps)

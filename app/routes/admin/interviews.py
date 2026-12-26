@@ -13,6 +13,7 @@ from app.routes.admin import admin_bp
 from app.routes.admin.applicants import _apply_stage_change
 from app.utils.decorators import admin_required
 from app.utils import outbox
+from app.utils.email import send_mail
 
 
 def _add_slot(interviewer_id, slot_date, start, end):
@@ -297,6 +298,28 @@ def update_booking(booking_id):
         ]
         if push_ids:
             enqueue_push(push_ids)
+        if new_status == "approved":
+            send_mail(
+                recipient=booking.candidate.email,
+                subject="Cellusys CodeCamp — Interview Approved",
+                text_body=(
+                    f"Hi {booking.candidate.first_name},\n\n"
+                    f"Your interview has been approved for "
+                    f"{booking.slot.formatted_date} at {booking.slot.formatted_time}.\n"
+                    f"Please note that approved interviews cannot be rescheduled or cancelled.\n"
+                    f"Location: Cellusys Academy, Kwabenya Musuku Roundabout, Accra, Ghana.\n\n"
+                    f"Cellusys CodeCamp"
+                ),
+                html_body=(
+                    f"<h2>Interview Approved</h2>"
+                    f"<p>Hi {booking.candidate.first_name},</p>"
+                    f"<p>Your interview has been approved for "
+                    f"<strong>{booking.slot.formatted_date}</strong> at "
+                    f"<strong>{booking.slot.formatted_time}</strong>.</p>"
+                    f"<p><strong>Approved interviews cannot be rescheduled or cancelled.</strong></p>"
+                    f"<p>Location: <strong>Cellusys Academy, Kwabenya Musuku Roundabout, Accra, Ghana</strong>.</p>"
+                ),
+            )
         flash("Booking updated.", "success")
     except StaleDataError:
         db.session.rollback()

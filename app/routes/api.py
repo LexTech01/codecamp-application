@@ -122,6 +122,12 @@ def _interviewee_can_book():
     if not app_record:
         return False
     if app_record.pipeline_stage == "interview_scheduled":
+        approved_booking = InterviewBooking.query.filter_by(
+            user_id=current_user.id,
+            status="approved",
+        ).first()
+        if approved_booking:
+            return False
         return True
     if app_record.pipeline_stage == "test_completed":
         last_attempt = TestAttempt.query.filter_by(user_id=current_user.id).order_by(
@@ -414,6 +420,15 @@ def book_interview():
     slot_id = data.get("slot_id")
     today, current_time = _local_now()
 
+    approved_booking = InterviewBooking.query.filter_by(
+        user_id=current_user.id,
+        status="approved",
+    ).first()
+    if approved_booking:
+        return jsonify({
+            "error": "Your interview has been approved and can no longer be rescheduled or cancelled."
+        }), 409
+
     # Atomic check-then-set with a real row lock — prevents double-booking.
     # NOTE: with_for_update() must be combined with filter_by().first(); the
     # legacy Query.get()/get_or_404() ignores the lock clause.
@@ -462,8 +477,8 @@ def book_interview():
     db.session.flush()
     student_notification = outbox.notify(
         current_user.id,
-        "Interview Scheduled",
-        f"Your interview is booked for {slot.formatted_date} at {slot.formatted_time}.",
+        "Interview Slot Selected",
+        f"Your interview slot for {slot.formatted_date} at {slot.formatted_time} is awaiting admin approval.",
         push=True,
         dedupe_key=f"interview-scheduled:{booking.id}:{datetime.now(timezone.utc).isoformat()}",
     )
@@ -479,21 +494,23 @@ def book_interview():
     enqueue_push([notice.id for notice in admin_notices] + [student_notification.id])
     send_mail(
         recipient=current_user.email,
-        subject="Cellusys CodeCamp — Interview Confirmed",
+        subject="Cellusys CodeCamp — Interview Slot Awaiting Approval",
         text_body=(
             f"Hi {current_user.first_name},\n\n"
-            f"Your interview is confirmed for {slot.formatted_date} at {slot.formatted_time}.\n"
+            f"You selected {slot.formatted_date} at {slot.formatted_time} for your interview.\n"
+            f"Your slot is awaiting approval from an admin.\n"
             f"Location: Cellusys Academy, Kwabenya Musuku Roundabout, Accra, Ghana.\n\n"
-            f"Log in to your dashboard to reschedule or cancel if needed.\n\n"
+            f"Log in to your dashboard to see the approval status. You may reschedule or cancel while it is pending.\n\n"
             f"Cellusys CodeCamp"
         ),
         html_body=(
-            f"<h2>Interview Confirmed</h2>"
+            f"<h2>Interview Slot Selected</h2>"
             f"<p>Hi {current_user.first_name},</p>"
-            f"<p>Your interview is confirmed for "
+            f"<p>You selected "
             f"<strong>{slot.formatted_date}</strong> at <strong>{slot.formatted_time}</strong>.</p>"
+            f"<p>Your slot is awaiting approval from an admin.</p>"
             f"<p>Location: <strong>Cellusys Academy, Kwabenya Musuku Roundabout, Accra, Ghana</strong>.</p>"
-            f"<p>Log in to your dashboard to reschedule or cancel if needed.</p>"
+            f"<p>Log in to your dashboard to see the approval status. You may reschedule or cancel while it is pending.</p>"
         ),
     )
     return jsonify({
@@ -509,6 +526,12 @@ def book_interview():
 @limiter.limit("10 per hour")
 def cancel_interview(booking_id):
     booking = InterviewBooking.query.filter_by(id=booking_id, user_id=current_user.id).first_or_404()
+    if booking.status == "approved":
+        return jsonify({
+            "error": "An approved interview cannot be rescheduled or cancelled."
+        }), 409
+    if booking.status not in ("scheduled",):
+        return jsonify({"error": "Only a pending interview booking can be cancelled."}), 400
     booking.status = "cancelled"
     if booking.slot:
         booking.slot.is_available = True

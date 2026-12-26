@@ -42,11 +42,19 @@ class PipelineMachine:
     }
 
     KANBAN_MAP = {
-        "new": ["submitted"],
+        "new": ["submitted", "under_review"],
         "test": ["test_invited", "test_completed"],
         "interview": ["interview_scheduled", "interview_completed"],
         "accepted": ["accepted", "onboarding", "enrolled"],
         "rejected": ["rejected", "waitlisted"],
+    }
+
+    KANBAN_LABELS = {
+        "new": "New Applicants",
+        "test": "Test Stage",
+        "interview": "Interview Stage",
+        "accepted": "Accepted",
+        "rejected": "Rejected",
     }
 
     STAGE_PROGRESSION = [

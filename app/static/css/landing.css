@@ -808,10 +808,31 @@ body {
     border-color var(--transition);
 }
 
-.teams > .team-card:hover {
-  box-shadow: var(--shadow-md);
-  transform: translateY(-3px);
-  border-color: var(--glass-border);
+.team-photo {
+  transition:
+    transform var(--transition),
+    box-shadow var(--transition),
+    border-color var(--transition);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .teams > .team-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-4px) scale(1.015);
+    border-color: var(--accent-primary);
+  }
+
+  .team-card:hover .team-photo {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 2px var(--accent-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teams > .team-card,
+  .team-photo {
+    transition: none;
+  }
 }
 
 .team-photo {

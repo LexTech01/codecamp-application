@@ -3,7 +3,7 @@
 {% block sidebar %}{% include "partials/sidebar_student.html" %}{% endblock %}
 {% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/forms.css') }}">{% endblock %}
 {% block content %}
-<div class="application-container" data-aos="fade-up">
+<div class="application-container">
   <div class="page-header">
     <h1>CodeCamp Application</h1>
     <p>Complete your details and programme selection.</p>
@@ -25,7 +25,6 @@
       {# ── Step 1: Personal Details ── #}
       <div class="wizard-panel {% if step == 1 %}active{% endif %}" id="step1">
         <div class="application-section-heading">
-          <i class="fa-solid fa-address-card"></i>
           <div>
             <h3>Personal Details</h3>
             <p>Tell us who you are and how to reach you.</p>
@@ -101,15 +100,13 @@
       {# ── Step 2: Programme Selection ── #}
       <div class="wizard-panel {% if step == 2 %}active{% endif %}" id="step2">
         <div class="application-section-heading">
-          <i class="fa-solid fa-layer-group"></i>
           <div>
             <h3>Programme Selection</h3>
             <p>Choose your campus and preferred training track.</p>
           </div>
         </div>
         <div class="application-note">
-          <i class="fa-solid fa-circle-info"></i>
-          <span>Welcome, <strong>{{ current_user.first_name or 'applicant' }}</strong>. Please confirm your programme details below.</span>
+          <span><strong>{{ current_user.first_name or 'Applicant' }}</strong>, confirm your campus and programme choices below.</span>
         </div>
 
         <div class="form-group">
@@ -159,7 +156,6 @@
       {# ── Step 3: Educational / Professional Background ── #}
       <div class="wizard-panel {% if step == 3 %}active{% endif %}" id="step3">
         <div class="application-section-heading">
-          <i class="fa-solid fa-graduation-cap"></i>
           <div>
             <h3>Educational / Professional Background</h3>
             <p>Tell us about your background and commitment.</p>
@@ -243,10 +239,10 @@
       </div>
 
     <div class="wizard-actions">
-      <button type="button" class="btn btn-secondary" id="wizardPrev" {% if step == 1 %}style="visibility:hidden"{% endif %}><i class="fa-solid fa-arrow-left"></i> Back</button>
+      <button type="button" class="btn btn-secondary" id="wizardPrev" {% if step == 1 %}style="visibility:hidden"{% endif %}>Back</button>
       <div class="flex gap-2">
-        <button type="button" class="btn btn-primary" id="wizardNext" {% if step == 3 %}style="display:none"{% endif %}>Next <i class="fa-solid fa-arrow-right"></i></button>
-        <button type="submit" name="action" value="submit" class="btn btn-primary" id="wizardSubmit" {% if step != 3 %}style="display:none"{% endif %}>Submit Application <i class="fa-solid fa-check"></i></button>
+        <button type="button" class="btn btn-primary" id="wizardNext" {% if step == 3 %}style="display:none"{% endif %}>Next</button>
+        <button type="submit" name="action" value="submit" class="btn btn-primary" id="wizardSubmit" {% if step != 3 %}style="display:none"{% endif %}>Submit Application</button>
       </div>
     </div>
     </form>

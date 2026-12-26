@@ -4,62 +4,81 @@ endblock %} {% block extra_css %}{{ super() }}<link
   rel="stylesheet"
   href="{{ url_for('static', filename='css/assessment.css') }}"
 />{% endblock %} {% block content %}
-<div class="result-hero" data-aos="fade-up">
-  <h2>Assessment Complete</h2>
-  <div
-    class="result-score {% if attempt.passed %}pass{% else %}fail{% endif %}"
-  >
-    {{ attempt.score }}%
-  </div>
-  <span
-    class="badge {% if attempt.passed %}badge-success{% else %}badge-warning{% endif %} mt-2"
-    style="margin-top: 16px"
-  >
-    {% if attempt.passed %}Passed — Great job!{% else %}Below pass threshold ({{
-    assessment.pass_score }}%){% endif %}
-  </span>
-</div>
-<div class="result-stats">
-  <div class="card stat-card text-center">
-    <div class="stat-value" style="font-size: 1.5rem">
-      {{ attempt.earned_points }}
+<section
+  class="result-page {% if attempt.passed %}is-pass{% else %}needs-work{% endif %}"
+  aria-labelledby="result-title"
+>
+  <div class="result-hero">
+    <div class="result-copy">
+      <span class="result-eyebrow">Assessment result</span>
+      <h1 id="result-title">
+        {% if attempt.passed %}You passed the assessment{% else %}Assessment
+        complete{% endif %}
+      </h1>
+      {% if attempt.passed %}
+      <p class="result-message">
+        You met the pass mark. Schedule an interview to continue.
+      </p>
+      {% else %}
+      <p class="result-message">
+        Your score is below the {{ assessment.pass_score }}% pass mark.
+      </p>
+      {% endif %}
+      {% if attempt.passed %}
+      <a
+        href="{{ url_for('student.interview_schedule') }}"
+        class="btn btn-primary result-interview-action"
+      >
+        Schedule interview
+      </a>
+      {% endif %}
     </div>
-    <div class="stat-label">Points Earned</div>
-  </div>
-  <div class="card stat-card text-center">
-    <div class="stat-value" style="font-size: 1.5rem">
-      {{ attempt.total_points }}
+    <div class="result-score-wrap">
+      <div
+        class="result-score-ring"
+        role="img"
+        aria-label="Score: {{ attempt.score }} percent"
+        style="--score: {{ attempt.score }}%"
+      >
+        <span class="result-score">{{ attempt.score }}%</span>
+        <span class="result-score-label">Your score</span>
+      </div>
     </div>
-    <div class="stat-label">Total Points</div>
   </div>
-  <div class="card stat-card text-center">
-    <div class="stat-value" style="font-size: 1.5rem">
-      {% if attempt.time_taken_seconds %}{{ (attempt.time_taken_seconds // 60)
-      }}m{% else %}—{% endif %}
+
+  <div class="result-stats" role="group" aria-label="Assessment details">
+    <div class="card stat-card result-stat-card">
+      <div class="stat-value">{{ attempt.earned_points }}</div>
+      <div class="stat-label">Points earned</div>
     </div>
-    <div class="stat-label">Time Taken</div>
+    <div class="card stat-card result-stat-card">
+      <div class="stat-value">{{ attempt.total_points }}</div>
+      <div class="stat-label">Total points</div>
+    </div>
+    <div class="card stat-card result-stat-card">
+      <div class="stat-value">
+        {% if attempt.time_taken_seconds %}{{ (attempt.time_taken_seconds // 60)
+        }}m{% else %}—{% endif %}
+      </div>
+      <div class="stat-label">Time taken</div>
+    </div>
   </div>
-</div>
-<div class="flex gap-2 mt-4" style="margin-top: 32px; flex-wrap: wrap">
-  <a href="{{ url_for('student.dashboard') }}" class="btn btn-primary"
-    >Back to Dashboard</a
-  >
-  {% if attempt.passed %}
-  <a
-    href="{{ url_for('student.interview_schedule') }}"
-    class="btn btn-secondary"
-    >Schedule Interview</a
-  >
-  {% else %} {% if retries_left > 0 %}
-  <a
-    href="{{ url_for('student.take_assessment', assessment_id=attempt.assessment_id) }}"
-    class="btn btn-secondary"
-    >Retry Test ({{ retries_left }} left)</a
-  >
-  {% else %}
-  <span class="btn btn-secondary" style="opacity: 0.6; cursor: not-allowed"
-    >No retries left</span
-  >
-  {% endif %} {% endif %}
-</div>
+
+  {% if not attempt.passed %}
+  <div class="result-actions" role="group" aria-label="Next steps">
+    {% if retries_left > 0 %}
+    <a
+      href="{{ url_for('student.take_assessment', assessment_id=attempt.assessment_id) }}"
+      class="btn btn-primary"
+    >
+      Retry test ({{ retries_left }} left)
+    </a>
+    {% else %}
+    <span class="btn btn-secondary result-action-disabled" aria-disabled="true">
+      No retries left
+    </span>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
 {% endblock %}

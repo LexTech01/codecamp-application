@@ -2,9 +2,20 @@
  * Dashboard-specific interactions and charts
  */
 document.addEventListener("DOMContentLoaded", () => {
+  initStudentGreeting();
   initCharts();
   initHeroSlider();
 });
+
+function initStudentGreeting() {
+  const greetingElement = document.getElementById("student-greeting");
+  if (!greetingElement) return;
+
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  greetingElement.textContent = greeting;
+}
 
 function initCharts() {
   const funnelCanvas = document.getElementById("funnelChart");

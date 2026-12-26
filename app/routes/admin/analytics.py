@@ -21,7 +21,12 @@ def pipeline():
             if app.pipeline_stage in stages:
                 columns[col].append(app)
                 break
-    return render_template("admin/pipeline.html", columns=columns, kanban_keys=list(pipeline_machine.KANBAN_MAP.keys()))
+    return render_template(
+        "admin/pipeline.html",
+        columns=columns,
+        kanban_keys=list(pipeline_machine.KANBAN_MAP),
+        kanban_labels=pipeline_machine.KANBAN_LABELS,
+    )
 
 
 @admin_bp.route("/analytics")

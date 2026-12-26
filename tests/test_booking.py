@@ -137,6 +137,37 @@ def test_approve_interview(client, app):
         assert notif is not None
 
 
+def test_approved_booking_locked_for_student(client, app):
+    admin_id, booking_id = _make_scheduled_booking(
+        app, "locked-admin@test.com", "locked-student@test.com"
+    )
+    _login(client, admin_id)
+    _approve_booking(client, booking_id)
+
+    with app.app_context():
+        booking = InterviewBooking.query.get(booking_id)
+        student_id = booking.user_id
+
+    _login(client, student_id)
+
+    page = client.get("/student/interview")
+    assert page.status_code == 200
+    assert b"Interview approved" in page.data
+    assert b"cannot reschedule or cancel" in page.data
+    assert b"id=\"rescheduleBooking\"" not in page.data
+    assert b"id=\"cancelBooking\"" not in page.data
+
+    cancel = client.post(f"/api/interview/cancel/{booking_id}")
+    assert cancel.status_code == 409
+
+    dates = client.get("/api/interview/available-dates")
+    assert dates.status_code == 403
+
+    with app.app_context():
+        booking = InterviewBooking.query.get(booking_id)
+        assert booking.status == "approved"
+
+
 def test_interviews_page_renders_approved_booking(client, app):
     admin_id, booking_id = _make_scheduled_booking(
         app, "render@test.com", "stu-render@test.com"

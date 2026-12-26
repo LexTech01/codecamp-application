@@ -2,11 +2,13 @@
 endblock %} {% block sidebar %}{% include "partials/sidebar_student.html" %}{%
 endblock %} {% block content %}
 <div class="student-dashboard">
-  <div class="sd-header" data-aos="fade-down">
+  <div class="sd-header">
     <div class="sd-header-text">
       <span class="sd-hero-eyebrow">STUDENT PORTAL</span>
-      <h1>Welcome back, {{ current_user.first_name }}</h1>
-      <p>Your CodeCamp journey, progress, and next steps — all in one place.</p>
+      <h1>
+        <span id="student-greeting">Hello</span>, {{ current_user.first_name }}
+      </h1>
+      <p>Your application status and next action are shown below.</p>
     </div>
     <span class="sd-status-badge"
       >{{ application.status_label if application else 'Not Started' }}</span
@@ -25,15 +27,12 @@ endblock %} {% block content %}
   <div class="sd-content-grid">
     <div class="sd-main-column">
     <!-- Journey Progress -->
-    <div class="sd-card sd-card-full sd-progress-card" data-aos="fade-up">
+    <div class="sd-card sd-card-full sd-progress-card">
       <div class="sd-card-head">
         <div class="sd-card-head-left">
-          <div class="sd-icon-wrap sd-icon-journey">
-            <i class="fa-solid fa-map"></i>
-          </div>
           <div>
             <h3>Recruitment Progress</h3>
-            <p>Your journey to becoming a CodeCamp scholar</p>
+            <p>Your current admissions stage</p>
           </div>
         </div>
         <span class="sd-percent-badge"
@@ -81,8 +80,6 @@ endblock %} {% block content %}
     {% if application %}
     <div
       class="sd-card sd-card-next {{ 'sd-next-' + application.pipeline_stage if application.pipeline_stage in ['submitted','test_invited','test_completed','interview_scheduled','interview_completed','accepted','rejected','waitlisted','onboarding','enrolled'] else 'sd-next-default' }}"
-      data-aos="fade-up"
-      data-aos-delay="100"
     >
       <div class="sd-next-inner">
         <div class="sd-next-icon-block">
@@ -116,11 +113,11 @@ endblock %} {% block content %}
           {% if not application.is_submitted %}
           <h3>Complete Your Application</h3>
           <p>
-            Submit your personal and professional details to begin your journey.
+            Enter your personal and education details to submit your application.
           </p>
           <a href="{{ url_for('student.application') }}" class="sd-btn"
-            >Start Application <i class="fa-solid fa-arrow-right"></i
-          ></a>
+            >Start Application</a
+          >
           {% elif application.pipeline_stage == 'submitted' %}
           <h3>Application Submitted</h3>
           <p>
@@ -128,62 +125,60 @@ endblock %} {% block content %}
             test.
           </p>
           <a href="{{ url_for('student.assessment_list') }}" class="sd-btn"
-            >Take Aptitude Test <i class="fa-solid fa-arrow-right"></i
-          ></a>
+            >Take Aptitude Test</a
+          >
           {% elif application.pipeline_stage == 'test_invited' %}
           <h3>Take Your Aptitude Test</h3>
           <p>
-            You're invited to take the aptitude test. Complete it to move to the
-            interview stage.
+            Take the aptitude test to continue your application.
           </p>
           <a href="{{ url_for('student.assessment_list') }}" class="sd-btn"
-            >Take Test Now <i class="fa-solid fa-arrow-right"></i
-          ></a>
+            >Take Test</a
+          >
           {% elif application.pipeline_stage == 'test_completed' %} {% if
           test_passed %}
           <h3>Schedule Your Interview</h3>
           <p>
-            Great! You passed the aptitude test. Pick an interview slot to
-            continue.
+            You passed the aptitude test. Choose an interview time.
           </p>
           <a href="{{ url_for('student.interview_schedule') }}" class="sd-btn"
-            >Schedule Interview <i class="fa-solid fa-arrow-right"></i
-          ></a>
+            >Schedule Interview</a
+          >
           {% else %}
           <h3>Retake the Aptitude Test</h3>
           <p>
-            You didn't meet the pass score. Review and try again to move
-            forward.
+            Your score is below the pass mark. You can retake the test.
           </p>
           <a href="{{ url_for('student.assessment_list') }}" class="sd-btn"
-            >Retake Test <i class="fa-solid fa-arrow-right"></i
-          ></a>
+            >Retake Test</a
+          >
           {% endif %} {% elif application.pipeline_stage ==
           'interview_scheduled' %}
-          <h3>Interview Scheduled</h3>
+          {% if booking and booking.status == 'approved' %}
+          <h3>Interview Approved</h3>
           <p>
-            Your interview is booked. Prepare well and join us at the designated
-            time.
+            Your interview slot is approved and can no longer be rescheduled or cancelled.
           </p>
+          {% else %}
+          <h3>Waiting for Interview Approval</h3>
+          <p>
+            Your interview slot is selected and awaiting admin approval.
+          </p>
+          {% endif %}
           <a
             href="{{ url_for('student.interview_schedule') }}"
             class="sd-btn sd-btn-outline"
-            >View Details <i class="fa-solid fa-arrow-right"></i
-          ></a>
+            >View Details</a
+          >
           {% elif application.pipeline_stage == 'interview_completed' %}
           <h3>Interview Completed</h3>
           <p>
-            Thank you for completing your interview. Your final decision will
-            appear here soon.
+            Your interview is complete. Check this page for the admissions decision.
           </p>
           {% elif application.pipeline_stage == 'accepted' %}
-          <h3>
-            <i class="fa-solid fa-trophy" style="color: var(--warning)"></i>
-            Application Passed
-          </h3>
+          <h3>Application accepted</h3>
           <p>
-            Congratulations! You passed the admissions decision. Cohort
-            placement is being prepared.
+            We are preparing your cohort placement.
           </p>
           {% elif application.pipeline_stage == 'rejected' %}
           <h3>Application Rejected</h3>
@@ -194,33 +189,26 @@ endblock %} {% block content %}
           {% elif application.pipeline_stage == 'waitlisted' %}
           <h3>Application Waitlisted</h3>
           <p>
-            You have not been rejected. We'll notify you when a place becomes
-            available.
+            We'll contact you if a place becomes available.
           </p>
           {% elif application.pipeline_stage == 'onboarding' %}
-          <h3><i class="fa-solid fa-layer-group"></i> Cohort Placement</h3>
+          <h3>Cohort placement</h3>
           <p>
             {% if application.cohort_name %}You have been placed in
             <strong>{{ application.cohort_name }}</strong>.{% else %}Your
-            application passed. Cohort placement is being prepared.{% endif %}
+            application was accepted. Cohort placement is being prepared.{% endif %}
           </p>
           {% elif application.pipeline_stage == 'enrolled' %}
-          <h3>
-            <i
-              class="fa-solid fa-check-circle"
-              style="color: var(--success)"
-            ></i>
-            You're Enrolled
-          </h3>
+          <h3>You're enrolled</h3>
           <p>
-            Welcome to the program! Check announcements for important updates.
+            Check announcements for program updates.
           </p>
           {% endif %}
         </div>
       </div>
     </div>
     {% else %}
-    <div class="sd-card sd-card-next sd-next-default" data-aos="fade-up">
+    <div class="sd-card sd-card-next sd-next-default">
       <div class="sd-next-inner">
         <div class="sd-next-icon-block">
           <i class="fa-solid fa-pen-to-square"></i>
@@ -228,10 +216,10 @@ endblock %} {% block content %}
         <div class="sd-next-content">
           <h3>Start Your Application</h3>
           <p>
-            Begin your CodeCamp journey by completing your student application.
+            Complete your application to start admissions.
           </p>
           <a href="{{ url_for('student.application') }}" class="sd-btn">
-            Start Application <i class="fa-solid fa-arrow-right"></i>
+            Start Application
           </a>
         </div>
       </div>
@@ -239,12 +227,11 @@ endblock %} {% block content %}
     {% endif %}
 
       <section class="sd-card sd-help-card">
-        <div class="sd-help-icon"><i class="fa-regular fa-circle-question"></i></div>
         <div>
-          <h2>Need to update your details?</h2>
+          <h2>Profile details</h2>
           <p>Keep your student profile up to date as you move through admissions.</p>
           <a href="{{ url_for('student.profile') }}">
-            Edit profile <i class="fa-solid fa-arrow-right"></i>
+            Edit profile
           </a>
         </div>
       </section>
@@ -252,11 +239,8 @@ endblock %} {% block content %}
   </div>
 
   <div class="sd-summary-grid">
-    <div class="sd-card sd-card-mini sd-summary-card" data-aos="fade-up">
+    <div class="sd-card sd-card-mini sd-summary-card">
       <div class="sd-mini-head">
-        <div class="sd-mini-icon sd-icon-profile">
-          <i class="fa-solid fa-file-lines"></i>
-        </div>
         <div class="sd-mini-title">Application</div>
       </div>
       <div class="sd-mini-body">
@@ -287,21 +271,13 @@ endblock %} {% block content %}
     ['under_review'] %}
     <div
       class="sd-card sd-card-mini sd-summary-card {{ 'sd-card-locked' if test_locked else '' }}"
-      data-aos="fade-up"
-      data-aos-delay="75"
     >
       <div class="sd-mini-head">
-        <div class="sd-mini-icon sd-icon-test">
-          <i
-            class="fa-solid {{ 'fa-lock' if test_locked else 'fa-brain' }}"
-          ></i>
-        </div>
         <div class="sd-mini-title">Aptitude Test</div>
       </div>
       <div class="sd-mini-body sd-mini-center">
         {% if test_locked %}
         <div class="sd-mini-empty">
-          <i class="fa-solid fa-lock"></i>
           <span>Complete your application first</span>
         </div>
         {% elif test_attempt and test_attempt.completed_at %}
@@ -318,8 +294,7 @@ endblock %} {% block content %}
         </span>
         {% else %}
         <div class="sd-mini-empty">
-          <i class="fa-solid fa-pen-ruler"></i>
-          <span>Not taken yet</span>
+          <span>Not taken</span>
         </div>
         {% endif %}
       </div>
@@ -328,21 +303,13 @@ endblock %} {% block content %}
     <!-- Interview -->
     <div
       class="sd-card sd-card-mini sd-summary-card {{ 'sd-card-locked' if not test_passed else '' }}"
-      data-aos="fade-up"
-      data-aos-delay="150"
     >
       <div class="sd-mini-head">
-        <div class="sd-mini-icon sd-icon-interview">
-          <i
-            class="fa-solid {{ 'fa-lock' if not test_passed else 'fa-calendar' }}"
-          ></i>
-        </div>
         <div class="sd-mini-title">Interview</div>
       </div>
       <div class="sd-mini-body sd-mini-center">
         {% if not test_passed %}
         <div class="sd-mini-empty">
-          <i class="fa-solid fa-lock"></i>
           <span>Unlocks after the aptitude test</span>
         </div>
         {% elif booking and booking.slot %}
@@ -356,10 +323,13 @@ endblock %} {% block content %}
             {{ booking.slot.formatted_time }}
           </div>
         </div>
-        <span class="sd-mini-badge sd-badge-pass">Scheduled</span>
+        {% if booking.status == 'approved' %}
+        <span class="sd-mini-badge sd-badge-pass">Approved</span>
+        {% else %}
+        <span class="sd-mini-badge sd-badge-pass">Awaiting Approval</span>
+        {% endif %}
         {% else %}
         <div class="sd-mini-empty">
-          <i class="fa-solid fa-video"></i>
           <span>Not scheduled</span>
         </div>
         {% endif %}
@@ -441,33 +411,6 @@ endblock %} {% block content %}
     font-size: 0.78rem;
     color: var(--text-muted);
     margin-top: 2px;
-  }
-
-  .sd-icon-wrap {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.95rem;
-    flex-shrink: 0;
-  }
-  .sd-icon-journey {
-    background: rgba(0, 74, 173, 0.1);
-    color: var(--accent-primary);
-  }
-  .sd-icon-profile {
-    background: rgba(16, 185, 129, 0.1);
-    color: #10b981;
-  }
-  .sd-icon-test {
-    background: rgba(0, 74, 173, 0.1);
-    color: var(--accent-primary);
-  }
-  .sd-icon-interview {
-    background: rgba(245, 158, 11, 0.1);
-    color: #f59e0b;
   }
 
   .sd-percent-badge {
@@ -710,18 +653,7 @@ endblock %} {% block content %}
   .sd-mini-head {
     display: flex;
     align-items: center;
-    gap: 10px;
     padding: 14px 16px 0;
-  }
-  .sd-mini-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.8rem;
-    flex-shrink: 0;
   }
   .sd-mini-title {
     font-size: 0.82rem;
@@ -795,16 +727,8 @@ endblock %} {% block content %}
     font-size: 0.75rem;
   }
   .sd-mini-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
+    text-align: center;
     padding: 8px 0;
-  }
-  .sd-mini-empty i {
-    font-size: 1.4rem;
-    color: var(--text-muted);
-    opacity: 0.3;
   }
   .sd-mini-empty span {
     font-size: 0.8rem;
@@ -822,15 +746,6 @@ endblock %} {% block content %}
 
   .sd-card-locked {
     opacity: 0.55;
-  }
-  .sd-card-locked .sd-mini-icon {
-    background: rgba(107, 114, 128, 0.1);
-    color: var(--text-muted);
-  }
-  .sd-card-locked .sd-mini-empty i {
-    font-size: 1.4rem;
-    color: var(--text-muted);
-    opacity: 0.4;
   }
   .sd-card-locked .sd-mini-empty span {
     font-size: 0.75rem;

@@ -171,7 +171,6 @@ def send_push_notification(self, notification_id):
             if status_code in (404, 410):
                 db.session.delete(subscription)
                 expired += 1
-                completed_ids.add(subscription.id)
             elif status_code is None or status_code in (408, 425, 429) or status_code >= 500:
                 transient_errors.append(error)
             else:

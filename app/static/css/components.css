@@ -749,37 +749,15 @@ select.form-select[size] {
   transition: all var(--transition);
 }
 
-/* soft ambient tint behind each metric */
-.stat-card::before {
-  content: "";
-  position: absolute;
-  top: -40px;
-  right: -40px;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  background: var(--stat-tint, var(--color-primary-light));
-  filter: blur(28px);
-  pointer-events: none;
-}
-
+.stat-card::before,
 .stat-card::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--stat-gradient, var(--nav-gradient));
-  opacity: 0.9;
+  content: none;
 }
 
 .stat-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--stat-glow, var(--accent-primary));
-  box-shadow:
-    0 14px 34px var(--shadow-md),
-    0 0 0 1px var(--stat-glow, var(--accent-primary));
+  transform: translateY(-2px);
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-md);
 }
 
 .stat-card .stat-top {

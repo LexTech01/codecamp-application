@@ -11,9 +11,6 @@ Cellusys Admin{% endblock %} {% block sidebar %}{% include
 'var(--accent-secondary)'}, 'interview': {'icon': 'fa-phone', 'color':
 'var(--info)'}, 'accepted': {'icon': 'fa-check-circle','color':
 'var(--success)'}, 'rejected': {'icon': 'fa-ban', 'color': 'var(--error)'}, } %}
-{% set col_labels = { 'new':'New Applicants','test':'Test Stage',
-'interview':'Interview Stage','accepted':'Accepted','rejected':'Rejected', } %}
-
 <div class="kanban-board" data-readonly="true">
   {% for key in kanban_keys %}
   <div class="kanban-column" data-column="{{ key }}">
@@ -22,7 +19,7 @@ Cellusys Admin{% endblock %} {% block sidebar %}{% include
         class="fa-solid {{ col_config[key]['icon'] }}"
         style="color:{{ col_config[key]['color'] }};font-size:1.1rem"
       ></i>
-      <span class="kanban-column-title">{{ col_labels[key] }}</span>
+      <span class="kanban-column-title">{{ kanban_labels[key] }}</span>
       <span class="kanban-count">{{ columns[key]|length }}</span>
     </div>
     <div class="kanban-cards">

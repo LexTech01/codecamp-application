@@ -248,18 +248,6 @@
   padding: 40px 32px;
 }
 
-.booking-confirm-icon {
-  width: 56px;
-  height: 56px;
-  background: linear-gradient(135deg, var(--success), #059669);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.6rem;
-  margin: 0 auto 20px;
-}
-
 .existing-booking {
   background: rgba(0, 194, 255, 0.08);
   border: 1px solid rgba(0, 194, 255, 0.2);
