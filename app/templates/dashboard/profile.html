@@ -29,6 +29,12 @@ endblock %} {% block content %}
   <div class="card col-12">
     <div class="profile-settings-hero" style="padding: 24px 28px">
       <div style="display: flex; align-items: center; gap: 16px">
+        <img
+          src="{{ url_for('static', filename='images/' ~ current_user.avatar_for_gender(application.gender if application else None)) }}"
+          alt=""
+          class="profile-avatar-lg"
+          data-fallback-image="{{ url_for('static', filename='images/default-avatar.svg') }}"
+        />
         <div>
           <h2
             style="

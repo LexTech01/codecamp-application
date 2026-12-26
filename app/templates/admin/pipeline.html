@@ -30,9 +30,12 @@ Cellusys Admin{% endblock %} {% block sidebar %}{% include
         href="{{ url_for('admin.applicant_detail', app_id=app.id) }}"
       >
         <div class="kanban-card-person">
-          <div class="kanban-avatar">
-            {{ app.user.full_name[:2]|upper }}
-          </div>
+          <img
+            src="{{ url_for('static', filename='images/' ~ app.user.avatar_for_gender(app.gender)) }}"
+            alt=""
+            class="kanban-avatar"
+            data-fallback-image="{{ url_for('static', filename='images/default-avatar.svg') }}"
+          />
           <div class="kanban-card-name">
             {{ app.user.full_name }}
           </div>

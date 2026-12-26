@@ -1,5 +1,5 @@
 /**
- * Admin interviews: toggle rejection reason on result, and slot mode forms.
+ * Admin interviews: toggle rejection reason on result and manage time rows.
  */
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".booking-result").forEach((select) => {
@@ -11,27 +11,36 @@ document.addEventListener("DOMContentLoaded", () => {
     toggle();
   });
 
-  const singleFields = document.getElementById("slot-fields-single");
-  const recurringFields = document.getElementById("slot-fields-recurring");
+  const slotTimeRows = document.getElementById("slot-time-rows");
+  const addSlotTimeButton = document.getElementById("add-slot-time");
+  if (slotTimeRows && addSlotTimeButton) {
+    const syncSlotTimeButtons = () => {
+      const rows = slotTimeRows.querySelectorAll(".slot-time-row");
+      addSlotTimeButton.disabled = rows.length >= 4;
+      rows.forEach((row) => {
+        const removeButton = row.querySelector(".remove-slot-time");
+        if (removeButton) removeButton.disabled = rows.length === 1;
+      });
+    };
 
-  const setFieldsActive = (container, active) => {
-    if (!container) return;
-    container.style.display = active ? "" : "none";
-    container.querySelectorAll("input, select, textarea").forEach((field) => {
-      field.disabled = !active;
+    addSlotTimeButton.addEventListener("click", () => {
+      const firstRow = slotTimeRows.querySelector(".slot-time-row");
+      if (!firstRow) return;
+      const newRow = firstRow.cloneNode(true);
+      newRow.querySelectorAll("input").forEach((input) => {
+        input.value = "";
+      });
+      slotTimeRows.appendChild(newRow);
+      syncSlotTimeButtons();
     });
-  };
 
-  const syncSlotMode = () => {
-    const recurringSelected = Array.from(
-      document.querySelectorAll(".slot-mode"),
-    ).some((radio) => radio.value === "recurring" && radio.checked);
-    setFieldsActive(singleFields, !recurringSelected);
-    setFieldsActive(recurringFields, recurringSelected);
-  };
+    slotTimeRows.addEventListener("click", (event) => {
+      const removeButton = event.target.closest(".remove-slot-time");
+      if (!removeButton) return;
+      removeButton.closest(".slot-time-row")?.remove();
+      syncSlotTimeButtons();
+    });
 
-  document.querySelectorAll(".slot-mode").forEach((radio) => {
-    radio.addEventListener("change", syncSlotMode);
-  });
-  syncSlotMode();
+    syncSlotTimeButtons();
+  }
 });

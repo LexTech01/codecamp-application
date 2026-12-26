@@ -73,6 +73,69 @@ def test_create_slot(client, app):
         assert len(slots) == 2
 
 
+def test_admin_can_create_custom_time_slots(client, app):
+    with app.app_context():
+        admin = User(
+            email="admin-custom-time@test.com",
+            first_name="Admin",
+            last_name="User",
+            role="admin",
+        )
+        admin.set_password("pass")
+        db.session.add(admin)
+        db.session.commit()
+        admin_id = admin.id
+
+    _login(client, admin_id)
+    slot_date = date.today() + timedelta(days=7)
+    response = client.post(
+        "/admin/interviews/slots",
+        data={
+            "slot_date": slot_date.isoformat(),
+            "start_times": ["09:30", "13:15"],
+            "end_times": ["10:15", "14:00"],
+        },
+    )
+
+    assert response.status_code == 302
+    with app.app_context():
+        slots = InterviewSlot.query.filter_by(slot_date=slot_date).order_by(
+            InterviewSlot.start_time
+        ).all()
+        assert [
+            (slot.start_time.strftime("%H:%M"), slot.end_time.strftime("%H:%M"))
+            for slot in slots
+        ] == [("09:30", "10:15"), ("13:15", "14:00")]
+
+
+def test_admin_custom_time_rejects_end_before_start(client, app):
+    with app.app_context():
+        admin = User(
+            email="admin-invalid-time@test.com",
+            first_name="Admin",
+            last_name="User",
+            role="admin",
+        )
+        admin.set_password("pass")
+        db.session.add(admin)
+        db.session.commit()
+        admin_id = admin.id
+
+    _login(client, admin_id)
+    response = client.post(
+        "/admin/interviews/slots",
+        data={
+            "slot_date": (date.today() + timedelta(days=7)).isoformat(),
+            "start_times": ["14:00"],
+            "end_times": ["13:00"],
+        },
+    )
+
+    assert response.status_code == 302
+    with app.app_context():
+        assert InterviewSlot.query.count() == 0
+
+
 def test_cancel_booking_frees_slot(client, app):
     with app.app_context():
         admin = User(email="admin2@test.com", first_name="A", last_name="B",
@@ -498,32 +561,6 @@ def test_create_slot_rejects_overlap(client, app):
         assert InterviewSlot.query.count() == 1  # overlapping slot not created
 
 
-def test_recurring_slots(client, app):
-    with app.app_context():
-        admin = User(email="admin-recur@test.com", first_name="R", last_name="C", role="admin")
-        admin.set_password("p")
-        db.session.add(admin)
-        db.session.commit()
-        admin_id = admin.id
-
-    _login(client, admin_id)
-    start = date.today() + timedelta(days=7)
-    while start.weekday() != 0:  # land on a Monday
-        start += timedelta(days=1)
-    resp = client.post("/admin/interviews/slots", data={
-        "mode": "recurring",
-        "start_date": start.isoformat(),
-        "weeks": "2",
-        "weekdays": ["0", "3"],  # Mon, Thu
-        "times": ["09:00-09:30", "10:00-10:30"],
-    })
-    assert resp.status_code == 302
-
-    with app.app_context():
-        slots = InterviewSlot.query.all()
-        assert len(slots) == 2 * 2 * 2  # weeks x weekdays x times
-
-
 def test_create_slots_capped_at_four_per_day(client, app):
     with app.app_context():
         admin = User(email="admin-cap@test.com", first_name="C", last_name="A",
@@ -549,36 +586,6 @@ def test_create_slots_capped_at_four_per_day(client, app):
         assert len(slots) == 4  # fifth slot rejected by the daily cap
         for s in slots:
             assert s.start_time < datetime.strptime("19:00", "%H:%M").time()
-
-
-def test_recurring_slots_capped_per_day(client, app):
-    with app.app_context():
-        admin = User(email="admin-cap2@test.com", first_name="C", last_name="B",
-                     role="admin")
-        admin.set_password("p")
-        db.session.add(admin)
-        db.session.commit()
-        admin_id = admin.id
-
-    _login(client, admin_id)
-    start = date.today() + timedelta(days=7)
-    while start.weekday() != 0:  # land on a Monday
-        start += timedelta(days=1)
-    resp = client.post("/admin/interviews/slots", data={
-        "mode": "recurring",
-        "start_date": start.isoformat(),
-        "weeks": "2",
-        "weekdays": ["0"],
-        "times": [
-            "09:00-10:00", "10:00-11:00", "11:00-12:00", "12:00-13:00",
-            "13:00-14:00",
-        ],
-    })
-    assert resp.status_code == 302
-
-    with app.app_context():
-        slots = InterviewSlot.query.all()
-        assert len(slots) == 2 * 4  # 2 Mondays x 4 slots/day max
 
 
 def test_cancel_completed_reverts_stage(client, app):

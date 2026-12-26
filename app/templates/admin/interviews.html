@@ -23,136 +23,64 @@ Admin{% endblock %} {% block sidebar %}{% include "partials/sidebar_admin.html"
     <form method="POST" action="{{ url_for('admin.create_slots') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
       <div class="form-group">
-        <label class="form-label">Mode</label>
-        <div style="display: flex; gap: 16px">
-          <label
-            style="
-              display: flex;
-              align-items: center;
-              gap: 6px;
-              font-size: 0.85rem;
-              cursor: pointer;
-            "
-          >
-            <input
-              type="radio"
-              name="mode"
-              value="single"
-              class="slot-mode"
-              checked
-            />
-            Single date
-          </label>
-          <label
-            style="
-              display: flex;
-              align-items: center;
-              gap: 6px;
-              font-size: 0.85rem;
-              cursor: pointer;
-            "
-          >
-            <input
-              type="radio"
-              name="mode"
-              value="recurring"
-              class="slot-mode"
-            />
-            Weekly recurring
-          </label>
-        </div>
-      </div>
-      <div id="slot-fields-single">
-        <div class="form-group">
-          <label class="form-label">Date</label>
-          <input
-            type="date"
-            name="slot_date"
-            class="form-input"
-            required
-          />
-        </div>
-      </div>
-      <div id="slot-fields-recurring" style="display: none">
-        <div class="form-group">
-          <label class="form-label">Start Date</label>
-          <input
-            type="date"
-            name="start_date"
-            class="form-input"
-            required
-            disabled
-          />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Weeks (1-12)</label>
-          <input
-            type="number"
-            name="weeks"
-            class="form-input"
-            min="1"
-            max="12"
-            value="4"
-            required
-            disabled
-          />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Repeat on</label>
-          <div style="display: flex; flex-wrap: wrap; gap: 10px">
-            {% for wd, label in
-            [(0,'Mon'),(1,'Tue'),(2,'Wed'),(3,'Thu'),(4,'Fri'),(5,'Sat'),(6,'Sun')]
-            %}
-            <label
-              style="
-                display: flex;
-                align-items: center;
-                gap: 6px;
-                font-size: 0.85rem;
-                cursor: pointer;
-              "
-            >
-              <input
-                type="checkbox"
-                name="weekdays"
-                value="{{ wd }}"
-                {%
-                if
-                wd
-                in
-                [0,1,2,3,4]
-                %}checked{%
-                endif
-                %}
-              />
-              {{ label }}
-            </label>
-            {% endfor %}
-          </div>
-        </div>
-      </div>
-      <p
-        class="text-muted mb-2"
-        style="font-size: 0.85rem; margin-bottom: 12px"
-      >
-        Times (hold Ctrl/Cmd for multiple) — 1 hour each with a 1-hour break.
-        Max 4 interviews per day.
-      </p>
-      <div class="form-group">
-        <select
-          name="times"
-          class="form-select"
-          multiple
-          size="4"
+        <label class="form-label">Date</label>
+        <input
+          type="date"
+          name="slot_date"
+          class="form-input"
           required
-          style="min-height: 120px"
-        >
-          <option value="12:00-13:00">12:00 - 01:00 PM</option>
-          <option value="14:00-15:00">02:00 - 03:00 PM</option>
-          <option value="16:00-17:00">04:00 - 05:00 PM</option>
-          <option value="18:00-19:00">06:00 - 07:00 PM</option>
-        </select>
+        />
       </div>
+      <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 12px">
+        Set your own start and end times. Up to 4 slots per day; overlapping
+        slots are not created.
+      </p>
+      <div id="slot-time-rows" style="display: grid; gap: 10px">
+        <div
+          class="slot-time-row"
+          style="
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+            align-items: end;
+            gap: 8px;
+          "
+        >
+          <label class="form-group">
+            <span class="form-label">Start time</span>
+            <input
+              type="time"
+              name="start_times"
+              class="form-input"
+              required
+            />
+          </label>
+          <label class="form-group">
+            <span class="form-label">End time</span>
+            <input
+              type="time"
+              name="end_times"
+              class="form-input"
+              required
+            />
+          </label>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm remove-slot-time"
+            aria-label="Remove time slot"
+            disabled
+          >
+            <i class="fa-solid fa-minus" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        id="add-slot-time"
+        style="margin: 8px 0 16px"
+      >
+        Add another time
+      </button>
       <button type="submit" class="btn btn-primary">
         <i class="fa-solid fa-calendar-plus"></i> Create Slots
       </button>
@@ -169,7 +97,7 @@ Admin{% endblock %} {% block sidebar %}{% include "partials/sidebar_admin.html"
       </h3>
     </div>
     <div style="display: flex; flex-direction: column; gap: 8px">
-      {% for slot in slots[:10] %}
+      {% for slot in slots %}
       <div
         style="
           display: flex;
@@ -195,11 +123,7 @@ Admin{% endblock %} {% block sidebar %}{% include "partials/sidebar_admin.html"
           >
         </div>
         <div style="display: flex; align-items: center; gap: 8px">
-          <span
-            class="badge {% if slot.booking %}badge-warning{% else %}badge-success{% endif %}"
-          >
-            {% if slot.booking %}Booked{% else %}Open{% endif %}
-          </span>
+          <span class="badge badge-success">Open</span>
           {% if not slot.booking %}
           <form
             method="POST"
@@ -220,7 +144,7 @@ Admin{% endblock %} {% block sidebar %}{% include "partials/sidebar_admin.html"
       </div>
       {% else %}
       <p class="text-muted" style="text-align: center; padding: 24px">
-        No slots created yet
+        No upcoming slots
       </p>
       {% endfor %}
     </div>

@@ -61,23 +61,12 @@ endblock %} {% block content %}
         <tr>
           <td>
             <div style="display: flex; align-items: center; gap: 12px">
-              <div
-                style="
-                  width: 36px;
-                  height: 36px;
-                  border-radius: 50%;
-                  background: var(--nav-gradient);
-                  color: #fff;
-                  display: flex;
-                  align-items: center;
-                  justify-content: center;
-                  font-weight: 700;
-                  font-size: 0.85rem;
-                  flex-shrink: 0;
-                "
-              >
-                {{ user.full_name[:2]|upper }}
-              </div>
+              <img
+                src="{{ url_for('static', filename='images/' ~ user.profile_avatar) }}"
+                alt=""
+                class="admin-account-avatar"
+                data-fallback-image="{{ url_for('static', filename='images/default-avatar.svg') }}"
+              />
               <div>
                 <strong style="font-size: 0.9rem">
                   {{ user.full_name }} {% if user.id == current_user.id %}<span

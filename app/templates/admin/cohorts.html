@@ -146,22 +146,12 @@ Admin{% endblock %} {% block sidebar %}{% include "partials/sidebar_admin.html"
               {% for app in group.members %}
               <tr>
                 <td>
-                  <div
-                    style="
-                      width: 28px;
-                      height: 28px;
-                      border-radius: 50%;
-                      background: var(--nav-gradient);
-                      color: #fff;
-                      display: flex;
-                      align-items: center;
-                      justify-content: center;
-                      font-weight: 700;
-                      font-size: 0.7rem;
-                    "
-                  >
-                    {{ app.user.full_name[:2]|upper }}
-                  </div>
+                  <img
+                    src="{{ url_for('static', filename='images/' ~ app.user.avatar_for_gender(app.gender)) }}"
+                    alt=""
+                    class="admin-account-avatar admin-account-avatar--tiny"
+                    data-fallback-image="{{ url_for('static', filename='images/default-avatar.svg') }}"
+                  />
                 </td>
                 <td>
                   <a

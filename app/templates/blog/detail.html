@@ -99,7 +99,7 @@ CodeCamp{% endblock %} {% block extra_css %}
             {% if post.author %}
             <span class="blog-hero-author">
               <img
-                src="{{ url_for('static', filename='images/' ~ (post.author.avatar or 'default-avatar.svg')) }}"
+                src="{{ url_for('static', filename='images/' ~ post.author.profile_avatar) }}"
                 alt=""
                 class="blog-author-avatar"
               />
@@ -163,7 +163,7 @@ CodeCamp{% endblock %} {% block extra_css %}
       {% if post.author and (post.author.first_name or post.author.bio) %}
       <div class="blog-author-card" data-aos="fade-up">
         <img
-          src="{{ url_for('static', filename='images/' ~ (post.author.avatar or 'default-avatar.svg')) }}"
+          src="{{ url_for('static', filename='images/' ~ post.author.profile_avatar) }}"
           alt=""
           class="blog-author-card-avatar"
         />

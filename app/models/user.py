@@ -6,6 +6,15 @@ from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 from app import db
 
+DEFAULT_AVATAR = "default-avatar.svg"
+GENDER_AVATARS = {
+    "female": ("avatar-female-1.webp", "avatar-female-2.webp"),
+    "male": ("avatar-male-1.webp", "avatar-male-2.webp"),
+}
+DEFAULT_AVATARS = frozenset(
+    (DEFAULT_AVATAR, *GENDER_AVATARS["female"], *GENDER_AVATARS["male"])
+)
+
 
 def _hash_reset_token(raw):
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
@@ -65,6 +74,22 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+
+    def avatar_for_gender(self, gender=None):
+        stored_avatar = self.avatar or DEFAULT_AVATAR
+        if stored_avatar not in DEFAULT_AVATARS:
+            return stored_avatar
+
+        if gender is None and self.application:
+            gender = self.application.gender
+        choices = GENDER_AVATARS.get((gender or "").strip().casefold())
+        if choices:
+            return choices[(self.id or 0) % len(choices)]
+        return DEFAULT_AVATAR
+
+    @property
+    def profile_avatar(self):
+        return self.avatar_for_gender()
 
     def generate_reset_token(self):
         raw = secrets.token_urlsafe(48)

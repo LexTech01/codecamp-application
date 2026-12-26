@@ -15,8 +15,10 @@ from app.utils.decorators import admin_required
 from app.utils import outbox
 from app.utils.csv_export import build_export
 
+UNSPECIFIED_PROGRAM = "__unspecified__"
 
-def _applicant_query(q="", group="", stage=""):
+
+def _applicant_query(q="", group="", stage="", program=""):
     query = Application.query.filter_by(is_submitted=True)
     if q:
         query = query.join(User).filter(
@@ -32,6 +34,15 @@ def _applicant_query(q="", group="", stage=""):
         )
     if stage:
         query = query.filter_by(pipeline_stage=stage)
+    if program == UNSPECIFIED_PROGRAM:
+        query = query.filter(
+            db.or_(
+                Application.field_of_study.is_(None),
+                Application.field_of_study == "",
+            )
+        )
+    elif program:
+        query = query.filter_by(field_of_study=program)
     return query
 
 
@@ -100,26 +111,49 @@ def applicants():
     q = request.args.get("q", "")
     group = request.args.get("group", "")
     stage = request.args.get("stage", "")
+    program = request.args.get("program", "")
     page = request.args.get("page", 1, type=int)
     per_page = 20
-    query = _applicant_query(q=q, group=group, stage=stage)
+    program_counts = {}
+    program_rows = (
+        db.session.query(
+            Application.field_of_study,
+            db.func.count(Application.id),
+        )
+        .filter_by(is_submitted=True)
+        .group_by(Application.field_of_study)
+        .all()
+    )
+    for program_name, count in program_rows:
+        key = program_name or UNSPECIFIED_PROGRAM
+        program_counts[key] = program_counts.get(key, 0) + count
+
+    program_tabs = [("", "All programs", sum(program_counts.values()))]
+    for key, count in sorted(
+        program_counts.items(),
+        key=lambda item: (item[0] == UNSPECIFIED_PROGRAM, item[0].casefold()),
+    ):
+        label = "Unspecified" if key == UNSPECIFIED_PROGRAM else key
+        program_tabs.append((key, label, count))
+    program_label = next(
+        (label for value, label, _count in program_tabs if value == program),
+        "",
+    )
+
+    query = _applicant_query(q=q, group=group, stage=stage, program=program)
     pagination = query.order_by(
-        Application.field_of_study.asc(),
         Application.country.asc(),
         Application.city.asc(),
         Application.updated_at.desc(),
     ).paginate(page=page, per_page=per_page, error_out=False)
 
-    grouped_applications = {}
-    for app in pagination.items:
-        program = app.field_of_study or "Unspecified"
-        grouped_applications.setdefault(program, []).append(app)
-
     return render_template(
         "admin/applicants.html",
         applications=pagination.items,
-        grouped_applications=grouped_applications,
         pagination=pagination,
+        program=program,
+        program_label=program_label,
+        program_tabs=program_tabs,
         pipeline_groups=[
             (pipeline_group, pipeline.KANBAN_LABELS[pipeline_group])
             for pipeline_group in pipeline.KANBAN_MAP
@@ -269,7 +303,8 @@ def export_applicants():
     q = request.args.get("q", "")
     group = request.args.get("group", "")
     stage = request.args.get("stage", "")
-    query = _applicant_query(q=q, group=group, stage=stage)
+    program = request.args.get("program", "")
+    query = _applicant_query(q=q, group=group, stage=stage, program=program)
     apps = query.order_by(Application.updated_at.desc()).all()
 
     data, ext, mimetype = build_export(apps)

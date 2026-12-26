@@ -138,10 +138,12 @@ Cellusys{% endblock %} {% block sidebar %}{% include
 
 <div class="interview-layout" id="bookingPanel">
   <div class="interview-sidebar">
-    <div class="interviewer-avatar">
-      {{ interviewer.first_name[0] if interviewer else 'A' }}{{
-      interviewer.last_name[0] if interviewer else 'M' }}
-    </div>
+    <img
+      class="interviewer-avatar"
+      src="{{ url_for('static', filename='images/' ~ (interviewer.profile_avatar if interviewer else 'default-avatar.svg')) }}"
+      alt=""
+      data-fallback-image="{{ url_for('static', filename='images/default-avatar.svg') }}"
+    />
     <h2 class="interviewer-name">
       {{ interviewer.full_name if interviewer else 'Cellusys Interviewer' }}
     </h2>

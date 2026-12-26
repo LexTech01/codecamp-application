@@ -44,7 +44,7 @@ def dashboard():
     acceptance_rate = round((accepted / total_applicants * 100) if total_applicants else 0, 1)
     recent_apps = Application.query.filter_by(is_submitted=True).order_by(
         Application.submitted_at.desc()
-    ).limit(8).all()
+    ).limit(5).all()
     return render_template(
         "admin/dashboard.html",
         stats={

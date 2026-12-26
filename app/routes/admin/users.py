@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
+from sqlalchemy.orm import selectinload
 from app import db
 from app.models.user import User
 from app.routes.admin import admin_bp
@@ -15,7 +16,7 @@ from app.utils import outbox
 def users():
     role = request.args.get("role", "")
     q = request.args.get("q", "")
-    query = User.query
+    query = User.query.options(selectinload(User.application))
     if role in ("admin", "student"):
         query = query.filter_by(role=role)
     if q:

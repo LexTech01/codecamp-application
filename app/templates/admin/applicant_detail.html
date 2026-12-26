@@ -9,23 +9,12 @@ application.user.full_name }} — Cellusys Admin{% endblock %} {% block sidebar
     ><i class="fa-solid fa-arrow-left"></i> Back to Applicants</a
   >
   <div style="display: flex; align-items: center; gap: 16px; margin-top: 12px">
-    <div
-      style="
-        width: 52px;
-        height: 52px;
-        border-radius: 50%;
-        background: var(--nav-gradient);
-        color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 800;
-        font-size: 1.2rem;
-        flex-shrink: 0;
-      "
-    >
-      {{ application.user.full_name[:2]|upper }}
-    </div>
+    <img
+      src="{{ url_for('static', filename='images/' ~ application.user.avatar_for_gender(application.gender)) }}"
+      alt=""
+      class="admin-account-avatar admin-account-avatar--large"
+      data-fallback-image="{{ url_for('static', filename='images/default-avatar.svg') }}"
+    />
     <div>
       <h1 style="margin-bottom: 2px">{{ application.user.full_name }}</h1>
       <p style="font-size: 0.9rem; color: var(--text-muted)">

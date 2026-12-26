@@ -187,23 +187,12 @@ Cellusys{% endblock %} {% block sidebar %}{% include
           <tr>
             <td>
               <div style="display: flex; align-items: center; gap: 10px">
-                <div
-                  style="
-                    width: 32px;
-                    height: 32px;
-                    border-radius: 50%;
-                    background: var(--nav-gradient);
-                    color: #fff;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-weight: 700;
-                    font-size: 0.8rem;
-                    flex-shrink: 0;
-                  "
-                >
-                  {{ app.user.full_name[:2]|upper }}
-                </div>
+                <img
+                  src="{{ url_for('static', filename='images/' ~ app.user.avatar_for_gender(app.gender)) }}"
+                  alt=""
+                  class="admin-account-avatar admin-account-avatar--small"
+                  data-fallback-image="{{ url_for('static', filename='images/default-avatar.svg') }}"
+                />
                 <div>
                   <a
                     href="{{ url_for('admin.applicant_detail', app_id=app.id) }}"

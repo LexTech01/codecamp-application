@@ -34,8 +34,8 @@
         "
       >
         <img
-          src="{{ url_for('static', filename='images/cellusys.ico') }}"
-          alt="Avatar"
+          src="{{ url_for('static', filename='images/' ~ current_user.profile_avatar) }}"
+          alt=""
           class="avatar"
           data-fallback-image="{{ url_for('static', filename='images/default-avatar.svg') }}"
         />
@@ -45,8 +45,8 @@
       </a>
       {% else %}
       <img
-        src="{{ url_for('static', filename='images/cellusys.ico') }}"
-        alt="Avatar"
+        src="{{ url_for('static', filename='images/' ~ current_user.profile_avatar) }}"
+        alt=""
         class="avatar"
         data-fallback-image="{{ url_for('static', filename='images/default-avatar.svg') }}"
       />

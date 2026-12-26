@@ -210,3 +210,11 @@ def test_student_dashboard_without_application_renders(client, app):
     assert "Start Your Application" in html
     assert "Not started" in html
     assert client.get("/student/application").status_code == 200
+
+    profile_response = client.get("/student/profile")
+    assert profile_response.status_code == 200
+    profile_html = profile_response.get_data(as_text=True)
+    assert 'class="profile-avatar-lg"' in profile_html
+    assert 'src="/static/images/default-avatar.svg"' in profile_html
+    with app.app_context():
+        assert User.query.get(uid).avatar == "default-avatar.svg"

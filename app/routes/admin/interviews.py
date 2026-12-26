@@ -1,7 +1,8 @@
 """Interview management routes."""
-from datetime import datetime, date, timedelta, timezone
+from datetime import datetime, date, timezone
 from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.exc import StaleDataError
 from app import db
@@ -60,7 +61,26 @@ MAX_SLOTS_PER_DAY = 4
 @login_required
 @admin_required
 def interviews():
-    slots = InterviewSlot.query.order_by(InterviewSlot.slot_date.desc()).limit(50).all()
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    current_time = now.time().replace(tzinfo=None)
+    slots = (
+        InterviewSlot.query
+        .filter(
+            InterviewSlot.is_available.is_(True),
+            ~InterviewSlot.booking.has(InterviewBooking.status != "cancelled"),
+            or_(
+                InterviewSlot.slot_date > today,
+                and_(
+                    InterviewSlot.slot_date == today,
+                    InterviewSlot.start_time > current_time,
+                ),
+            )
+        )
+        .order_by(InterviewSlot.slot_date.asc(), InterviewSlot.start_time.asc())
+        .limit(7)
+        .all()
+    )
     page = request.args.get("page", 1, type=int)
     bookings_pagination = (
         InterviewBooking.query
@@ -83,65 +103,24 @@ def interviews():
 @login_required
 @admin_required
 def create_slots():
-    """Create interview slots for a single date or as a weekly recurrence."""
-    mode = request.form.get("mode", "single")
+    """Create interview slots for a single date."""
     times = request.form.getlist("times")
-    if not times:
-        flash("Select at least one time slot.", "error")
+    start_times = request.form.getlist("start_times")
+    end_times = request.form.getlist("end_times")
+    if len(start_times) != len(end_times):
+        flash("Provide both a start and end time for every slot.", "error")
         return redirect(url_for("admin.interviews"))
-
-    created = 0
-    if mode == "recurring":
-        start_str = request.form.get("start_date")
-        if not start_str:
-            flash("Start date is required for recurring slots.", "error")
+    for start_str, end_str in zip(start_times, end_times):
+        if not start_str or not end_str:
+            flash("Provide both a start and end time for every slot.", "error")
             return redirect(url_for("admin.interviews"))
-        start_date = _parse_date(start_str)
-        if start_date is None or start_date <= date.today():
-            flash("Start date must be in the future.", "error")
+        start, end = _parse_time_range(f"{start_str}-{end_str}")
+        if start is None or end is None or start >= end:
+            flash("Each slot must have a valid end time after its start time.", "error")
             return redirect(url_for("admin.interviews"))
-
-        try:
-            weeks = int(request.form.get("weeks", 4))
-        except (TypeError, ValueError):
-            weeks = 4
-        weeks = max(1, min(weeks, 12))
-
-        weekday_set = set()
-        for wd in request.form.getlist("weekdays"):
-            try:
-                day = int(wd)
-            except (TypeError, ValueError):
-                continue
-            if 0 <= day <= 6:
-                weekday_set.add(day)
-        if not weekday_set:
-            flash("Select at least one weekday.", "error")
-            return redirect(url_for("admin.interviews"))
-
-        monday = start_date - timedelta(days=start_date.weekday())
-        today = date.today()
-        created_by_day = {}
-        for w in range(weeks):
-            for day in weekday_set:
-                slot_day = monday + timedelta(weeks=w, days=day)
-                if slot_day <= today:
-                    continue
-                existing_count = InterviewSlot.query.filter_by(slot_date=slot_day).count()
-                for t in times:
-                    if existing_count + created_by_day.get(slot_day, 0) >= MAX_SLOTS_PER_DAY:
-                        break
-                    start, end = _parse_time_range(t)
-                    if start is None:
-                        continue
-                    if _add_slot(current_user.id, slot_day, start, end):
-                        created += 1
-                        created_by_day[slot_day] = created_by_day.get(slot_day, 0) + 1
-        db.session.commit()
-        if created:
-            flash(f"{created} recurring time slot(s) created.", "success")
-        else:
-            flash("No slots were created. Check for duplicates, overlaps, past dates, or the 3-per-day limit.", "warning")
+        times.append(f"{start_str}-{end_str}")
+    if not times:
+        flash("Add at least one time slot.", "error")
         return redirect(url_for("admin.interviews"))
 
     slot_date_str = request.form.get("slot_date")
@@ -153,6 +132,7 @@ def create_slots():
         flash("Slot date must be in the future.", "error")
         return redirect(url_for("admin.interviews"))
 
+    created = 0
     existing_count = InterviewSlot.query.filter_by(slot_date=slot_date).count()
     for t in times:
         if existing_count >= MAX_SLOTS_PER_DAY:
@@ -172,7 +152,7 @@ def create_slots():
     if created:
         flash(f"{created} time slot(s) created.", "success")
     else:
-        flash("No slots were created. Check for duplicates, invalid times, or the 3-per-day limit.", "warning")
+        flash("No slots were created. Check for duplicates, invalid times, or the four-per-day limit.", "warning")
     return redirect(url_for("admin.interviews"))
 
 

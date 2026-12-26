@@ -21,20 +21,12 @@
 }
 
 .interviewer-avatar {
+  display: block;
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: linear-gradient(
-    135deg,
-    var(--accent-primary),
-    var(--accent-secondary)
-  );
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.3rem;
-  font-weight: 800;
-  color: #fff;
+  background: var(--bg-tertiary);
+  object-fit: cover;
   margin-bottom: 16px;
   flex-shrink: 0;
 }

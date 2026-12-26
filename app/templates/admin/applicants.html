@@ -4,10 +4,12 @@
 {% block content %}
 <div class="page-header">
   <h1>Applicant Management</h1>
-  <p>{{ pagination.total }} applicant{% if pagination.total != 1 %}s{% endif %} {% if group %}in <strong>{{ group_label }}</strong>{% elif stage %}in <strong>{{ stage_label }}</strong>{% endif %}{% if q %} matching "<strong>{{ q }}</strong>"{% endif %}</p>
+  <p>{{ pagination.total }} applicant{% if pagination.total != 1 %}s{% endif %}{% if program_label %} in <strong>{{ program_label }}</strong>{% endif %}{% if group %} · <strong>{{ group_label }}</strong>{% elif stage %} · <strong>{{ stage_label }}</strong>{% endif %}{% if q %} · matching "<strong>{{ q }}</strong>"{% endif %}</p>
 </div>
 
 <form method="GET" class="card admin-applicant-filters" style="margin-bottom:24px;padding:20px">
+  <input type="hidden" name="program" value="{{ program }}">
+  <input type="hidden" name="stage" value="{{ stage }}">
   <div class="flex gap-2" style="flex-wrap:wrap;align-items:end">
     <div class="form-group" style="margin-bottom:0;flex:1;min-width:0">
       <label class="form-label" for="search">Search</label>
@@ -23,45 +25,67 @@
       </select>
     </div>
     <button type="submit" class="btn btn-primary" style="height:44px">Filter</button>
-    <a href="{{ url_for('admin.export_applicants', q=q, group=group, stage=stage) }}" class="btn btn-ghost" style="height:44px"><i class="fa-solid fa-file-excel" style="margin-right:6px"></i>Export Excel</a>
-    {% if q or group or stage %}
+    <a href="{{ url_for('admin.export_applicants', q=q, group=group, stage=stage, program=program) }}" class="btn btn-ghost" style="height:44px"><i class="fa-solid fa-file-excel" style="margin-right:6px"></i>Export Excel</a>
+    {% if q or group or stage or program %}
     <a href="{{ url_for('admin.applicants') }}" class="btn btn-ghost" style="height:44px">Clear</a>
     {% endif %}
   </div>
 </form>
 
-{% if grouped_applications %}
-  {% for program, program_apps in grouped_applications.items() %}
-  <div class="card" style="margin-bottom:20px;padding:0;overflow:hidden">
-    <div style="padding:16px 20px;border-bottom:1px solid var(--border-color);background:var(--bg-secondary)">
-      <h3 style="margin:0;font-size:1rem">{{ program or 'Unspecified' }}</h3>
-      <p style="margin:4px 0 0;font-size:0.85rem;color:var(--text-muted)">{{ program_apps|length }} applicant{% if program_apps|length != 1 %}s{% endif %}</p>
-    </div>
+<nav class="admin-program-switcher" aria-label="Filter applicants by program">
+  {% for value, label, count in program_tabs %}
+  <a
+    href="{{ url_for('admin.applicants', q=q, group=group, stage=stage, program=value) }}"
+    class="admin-program-tab{% if program == value %} is-active{% endif %}"
+    {% if program == value %}aria-current="page"{% endif %}
+  >
+    <span>{{ label }}</span>
+    <span class="admin-program-count">{{ count }}</span>
+  </a>
+  {% endfor %}
+</nav>
+
+{% if applications %}
+  <div class="card" style="padding:0;overflow:hidden">
     <div class="table-wrap" style="padding:0">
       <table class="table">
         <thead>
           <tr>
             <th>Applicant</th>
+            {% if not program %}<th>Program</th>{% endif %}
             <th>Stage</th>
             <th style="text-align:center">Test</th>
-            <th style="text-align:right">Actions</th>
           </tr>
         </thead>
         <tbody>
-          {% for app in program_apps %}
+          {% for app in applications %}
           {% set score = app.test_score %}
-          <tr>
+          <tr
+            class="admin-applicant-row"
+            data-applicant-href="{{ url_for('admin.applicant_detail', app_id=app.id) }}"
+          >
             <td>
               <div style="display:flex;align-items:center;gap:12px">
-                <div style="width:36px;height:36px;border-radius:50%;background:var(--nav-gradient);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;flex-shrink:0">
-                  {{ app.user.full_name[:2]|upper }}
-                </div>
+                <img
+                  src="{{ url_for('static', filename='images/' ~ app.user.avatar_for_gender(app.gender)) }}"
+                  alt=""
+                  class="admin-account-avatar"
+                  data-fallback-image="{{ url_for('static', filename='images/default-avatar.svg') }}"
+                />
                 <div>
-                  <strong style="font-size:0.9rem">{{ app.user.full_name }}</strong>
+                  <strong style="font-size:0.9rem">
+                    <a href="{{ url_for('admin.applicant_detail', app_id=app.id) }}" class="admin-applicant-name">{{ app.user.full_name }}</a>
+                  </strong>
                   <div style="font-size:0.78rem;color:var(--text-muted)">{{ app.user.email }}</div>
+                  {% if app.user.created_at %}
+                  <div class="applicant-account-created">Account created {{ app.user.created_at.strftime('%b %d, %Y') }}</div>
+                  {% endif %}
                 </div>
               </div>
             </td>
+            {% if not program %}
+            <td>{{ app.field_of_study or "Unspecified" }}</td>
+            {% endif %}
             <td>
               {% set stage_colors = {
                 "submitted": "badge-muted",
@@ -85,16 +109,12 @@
                 <span class="text-muted" style="font-size:0.8rem">—</span>
               {% endif %}
             </td>
-            <td style="text-align:right">
-              <a href="{{ url_for('admin.applicant_detail', app_id=app.id) }}" class="btn btn-ghost btn-sm">View</a>
-            </td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
-  {% endfor %}
 {% else %}
 <div class="card" style="padding:48px 16px;text-align:center;color:var(--text-muted)">No applicants found</div>
 {% endif %}
@@ -102,14 +122,17 @@
 {% if pagination and pagination.pages > 1 %}
 <div class="flex justify-center gap-1" style="margin-top:24px;flex-wrap:wrap">
   {% if pagination.has_prev %}
-  <a href="{{ url_for('admin.applicants', q=q, group=group, stage=stage, page=pagination.prev_num) }}" class="btn btn-ghost btn-sm">&laquo; Prev</a>
+  <a href="{{ url_for('admin.applicants', q=q, group=group, stage=stage, program=program, page=pagination.prev_num) }}" class="btn btn-ghost btn-sm">&laquo; Prev</a>
   {% endif %}
   {% for p in range(1, pagination.pages + 1) %}
-  <a href="{{ url_for('admin.applicants', q=q, group=group, stage=stage, page=p) }}" class="btn btn-sm {% if p == pagination.page %}btn-primary{% else %}btn-ghost{% endif %}">{{ p }}</a>
+  <a href="{{ url_for('admin.applicants', q=q, group=group, stage=stage, program=program, page=p) }}" class="btn btn-sm {% if p == pagination.page %}btn-primary{% else %}btn-ghost{% endif %}">{{ p }}</a>
   {% endfor %}
   {% if pagination.has_next %}
-  <a href="{{ url_for('admin.applicants', q=q, group=group, stage=stage, page=pagination.next_num) }}" class="btn btn-ghost btn-sm">Next &raquo;</a>
+  <a href="{{ url_for('admin.applicants', q=q, group=group, stage=stage, program=program, page=pagination.next_num) }}" class="btn btn-ghost btn-sm">Next &raquo;</a>
   {% endif %}
 </div>
 {% endif %}
+{% block page_js %}
+<script src="{{ url_for('static', filename='js/admin-applicants.js') }}"></script>
+{% endblock %}
 {% endblock %}

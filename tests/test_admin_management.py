@@ -10,7 +10,7 @@ from app.models.cohort import Cohort
 from app.models.assessment import Assessment, TestAttempt
 from app.models.interview import InterviewSlot, InterviewBooking
 from app.pipeline import pipeline
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 
 def _create_admin(app, email="admin@test.com"):
@@ -75,6 +75,8 @@ def test_users_page_lists_all(app, client):
     resp = client.get("/admin/users")
     assert resp.status_code == 200
     assert b"stu@test.com" in resp.data
+    assert b'class="admin-account-avatar"' in resp.data
+    assert b'data-fallback-image="/static/images/default-avatar.svg"' in resp.data
 
 
 def test_applicant_detail_renders_interview_decision(app, client):
@@ -85,6 +87,66 @@ def test_applicant_detail_renders_interview_decision(app, client):
     resp = client.get(f"/admin/applicants/{app_id}")
     assert resp.status_code == 200
     assert b"Manage on Interviews page" in resp.data
+    assert b'admin-account-avatar--large' in resp.data
+
+
+def test_admin_dashboard_shows_only_five_recent_applicants(app, client):
+    admin_id = _create_admin(app, "recent-admin@test.com")
+    now = datetime.now(timezone.utc)
+    with app.app_context():
+        for index in range(7):
+            user = User(
+                email=f"recent-applicant-{index}@test.com",
+                first_name="Recent",
+                last_name=f"Applicant{index}",
+                role="student",
+            )
+            user.set_password("password123")
+            db.session.add(user)
+            db.session.flush()
+            db.session.add(
+                Application(
+                    user_id=user.id,
+                    is_submitted=True,
+                    pipeline_stage="submitted",
+                    submitted_at=now - timedelta(minutes=index),
+                )
+            )
+        db.session.commit()
+
+    _login(client, admin_id)
+    response = client.get("/admin/dashboard")
+
+    assert response.status_code == 200
+    recent_section = response.get_data(as_text=True).split(
+        "Recent Applicants", 1
+    )[1].split("</table>", 1)[0]
+    for index in range(5):
+        assert f"Applicant{index}" in recent_section
+    for index in range(5, 7):
+        assert f"Applicant{index}" not in recent_section
+
+
+@pytest.mark.parametrize(
+    ("account_id", "gender", "expected_avatar"),
+    [
+        (1, "Female", "avatar-female-2.webp"),
+        (2, "Female", "avatar-female-1.webp"),
+        (1, "Male", "avatar-male-2.webp"),
+        (2, "Male", "avatar-male-1.webp"),
+        (1, None, "default-avatar.svg"),
+    ],
+)
+def test_default_account_avatar_matches_gender(account_id, gender, expected_avatar):
+    user = User(id=account_id, avatar="default-avatar.svg")
+
+    assert user.avatar_for_gender(gender) == expected_avatar
+
+
+def test_saved_account_avatar_overrides_gender_default():
+    user = User(id=1, avatar="custom-profile.webp")
+
+    assert user.avatar_for_gender("Female") == "custom-profile.webp"
 
 
 def test_applicants_filter_matches_current_pipeline(app, client):
@@ -116,6 +178,43 @@ def test_applicants_filter_matches_current_pipeline(app, client):
         assert f'<option value="{pipeline_group}"' in html
 
 
+def test_applicants_can_switch_between_programs(app, client):
+    admin_id = _create_admin(app, "program-switch-admin@test.com")
+    software_id = _create_student(app, "software-applicant@test.com", "Sofia", "Code")
+    data_id = _create_student(app, "data-applicant@test.com", "Dara", "Science")
+    _submit_application(app, software_id, program="Software Engineering")
+    _submit_application(app, data_id, program="Data Science")
+    with app.app_context():
+        Application.query.filter_by(user_id=software_id).one().gender = "Female"
+        Application.query.filter_by(user_id=data_id).one().gender = "Male"
+        account_created = User.query.get(data_id).created_at.strftime("%b %d, %Y")
+        db.session.commit()
+    _login(client, admin_id)
+
+    response = client.get("/admin/applicants?program=Data%20Science")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Data Science" in html
+    assert "Dara Science" in html
+    assert "Sofia Code" not in html
+    assert f"Account created {account_created}" in html
+    assert 'class="admin-applicant-row"' in html
+    assert 'data-applicant-href="/admin/applicants/' in html
+    assert 'class="admin-applicant-name"' in html
+    assert "js/admin-applicants.js" in html
+    assert "Software Engineering" in html
+    assert 'src="/static/images/avatar-male-' in html
+    assert 'aria-label="Filter applicants by program"' in html
+    assert 'aria-current="page"' in html
+
+    all_programs_html = client.get("/admin/applicants").get_data(as_text=True)
+    assert "Dara Science" in all_programs_html
+    assert "Sofia Code" in all_programs_html
+    assert "<th>Program</th>" in all_programs_html
+    assert 'src="/static/images/avatar-female-' in all_programs_html
+
+
 def test_kanban_groups_cover_all_pipeline_stages(pipeline):
     grouped_stages = [
         stage
@@ -135,8 +234,91 @@ def test_interviews_page_renders(client, app):
     parser = _InputAttributesParser()
     parser.feed(resp.get_data(as_text=True))
     assert "disabled" not in parser.inputs["slot_date"]
-    assert "disabled" in parser.inputs["start_date"]
-    assert "disabled" in parser.inputs["weeks"]
+    assert "Weekly recurring" not in resp.get_data(as_text=True)
+    assert "start_date" not in parser.inputs
+    assert "weeks" not in parser.inputs
+
+
+def test_admin_upcoming_slots_show_seven_active_future_slots(client, app):
+    admin_id = _create_admin(app, "iv-upcoming@test.com")
+    student_id = _create_student(app, "iv-upcoming-student@test.com")
+    today = datetime.now(timezone.utc).date()
+    past_slot_date = today - timedelta(days=1)
+    future_slot_dates = [today + timedelta(days=day) for day in range(1, 10)]
+    unavailable_slot_date = today + timedelta(days=10)
+    booked_slot_date = today + timedelta(days=11)
+    with app.app_context():
+        db.session.add(
+            Application(
+                user_id=student_id,
+                pipeline_stage="interview_scheduled",
+                is_submitted=True,
+            )
+        )
+        db.session.add(
+            InterviewSlot(
+                interviewer_id=admin_id,
+                slot_date=past_slot_date,
+                start_time=datetime.strptime("09:00", "%H:%M").time(),
+                end_time=datetime.strptime("10:00", "%H:%M").time(),
+                is_available=False,
+            )
+        )
+        db.session.add_all(
+            [
+                InterviewSlot(
+                    interviewer_id=admin_id,
+                    slot_date=slot_date,
+                    start_time=datetime.strptime("09:00", "%H:%M").time(),
+                    end_time=datetime.strptime("10:00", "%H:%M").time(),
+                )
+                for slot_date in future_slot_dates
+            ]
+        )
+        db.session.add(
+            InterviewSlot(
+                interviewer_id=admin_id,
+                slot_date=unavailable_slot_date,
+                start_time=datetime.strptime("09:00", "%H:%M").time(),
+                end_time=datetime.strptime("10:00", "%H:%M").time(),
+                is_available=False,
+            )
+        )
+        booked_slot = InterviewSlot(
+            interviewer_id=admin_id,
+            slot_date=booked_slot_date,
+            start_time=datetime.strptime("09:00", "%H:%M").time(),
+            end_time=datetime.strptime("10:00", "%H:%M").time(),
+            is_available=False,
+        )
+        db.session.add(booked_slot)
+        db.session.flush()
+        db.session.add(
+            InterviewBooking(
+                user_id=student_id,
+                slot_id=booked_slot.id,
+                status="scheduled",
+            )
+        )
+        db.session.commit()
+
+    _login(client, admin_id)
+    response = client.get("/admin/interviews")
+
+    assert response.status_code == 200
+    upcoming_section = response.get_data(as_text=True).split(
+        "Upcoming Slots", 1
+    )[1].split("Bookings", 1)[0]
+    for slot_date in future_slot_dates[:7]:
+        assert slot_date.strftime("%b %d, %Y") in upcoming_section
+    assert upcoming_section.count("Open") == 7
+    for slot_date in [
+        past_slot_date,
+        *future_slot_dates[7:],
+        unavailable_slot_date,
+        booked_slot_date,
+    ]:
+        assert slot_date.strftime("%b %d, %Y") not in upcoming_section
 
 
 def test_promote_student_to_admin(app, client):
