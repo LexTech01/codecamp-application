@@ -1,0 +1,218 @@
+@media (max-width: 768px) {
+  body:has(.auth-page) {
+    height: auto;
+    min-height: 100svh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .auth-page.auth-page {
+    align-items: flex-start;
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+    padding: max(24px, env(safe-area-inset-top)) 20px
+      max(24px, env(safe-area-inset-bottom));
+  }
+
+  .auth-page:not(.auth-page--signup) {
+    align-items: center;
+  }
+
+  .auth-page::before {
+    content: none;
+  }
+
+  .auth-container.auth-container {
+    flex-direction: column;
+    width: min(100%, 480px);
+    height: auto;
+    min-height: 0;
+    margin: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    background: var(--bg-secondary);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.07);
+    animation: none;
+  }
+
+  .auth-container.auth-container[data-aos] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .auth-page .auth-visual {
+    flex: none;
+    min-height: 0;
+    padding: 20px 22px;
+    background: var(--bg-secondary);
+  }
+
+  .auth-page .auth-visual video,
+  .auth-page .auth-visual .auth-video,
+  .auth-page .auth-visual h2,
+  .auth-page .auth-visual p,
+  .auth-page .auth-visual h3 {
+    display: none;
+  }
+
+  .auth-page .auth-visual::after {
+    content: none;
+  }
+
+  .auth-page .auth-visual .logo {
+    gap: 9px;
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+  }
+
+  .auth-page .auth-visual .logo img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .auth-page .auth-form-panel {
+    height: auto;
+    min-height: 0;
+    padding: 24px 22px 26px;
+    overflow: visible;
+    align-items: stretch;
+    background: var(--bg-secondary);
+  }
+
+  .auth-page .auth-card {
+    max-width: none;
+    margin: 0;
+    justify-content: flex-start;
+  }
+
+  .auth-page .auth-card h1 {
+    margin-bottom: 8px;
+    font-size: 1.75rem;
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+  }
+
+  .auth-page .auth-card .subtitle {
+    margin-bottom: 24px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .auth-page .auth-card .form-group {
+    margin-bottom: 16px;
+  }
+
+  .auth-page .auth-card .form-label {
+    margin-bottom: 7px;
+    font-size: 0.875rem;
+  }
+
+  .auth-page .auth-card .form-input {
+    min-height: 48px;
+    padding: 11px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-tertiary);
+    font-size: 16px;
+  }
+
+  .auth-page .auth-card .form-input:focus {
+    border-color: var(--accent-primary);
+    background: var(--bg-secondary);
+    box-shadow: 0 0 0 3px rgba(0, 74, 173, 0.12);
+  }
+
+  .auth-page .password-field .password-wrapper .form-input {
+    padding-right: 52px;
+  }
+
+  .auth-page .password-toggle {
+    right: 3px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .auth-page .password-toggle:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 1px;
+  }
+
+  .auth-page .auth-card .btn {
+    min-height: 48px;
+    margin-top: 4px;
+    border-radius: 10px;
+  }
+
+  .auth-page .auth-login-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .auth-page .auth-footer-link {
+    margin-top: 20px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 360px) {
+  .auth-page.auth-page {
+    padding-inline: 14px;
+  }
+
+  .auth-page .auth-visual {
+    padding-inline: 18px;
+  }
+
+  .auth-page .auth-form-panel {
+    padding-inline: 18px;
+  }
+}
+
+@media (max-width: 768px) {
+  .auth-page--signup .auth-container {
+    margin-top: max(0px, calc((100svh - 600px) / 2));
+  }
+
+  .auth-page--signup .auth-visual {
+    padding-block: 12px;
+  }
+
+  .auth-page--signup .auth-form-panel {
+    padding-block: 12px 14px;
+  }
+
+  .auth-page--signup .auth-card h1 {
+    margin-bottom: 2px;
+    font-size: 1.5rem;
+  }
+
+  .auth-page--signup .auth-card .subtitle {
+    margin-bottom: 10px;
+    font-size: 0.875rem;
+  }
+
+  .auth-page--signup .auth-card .form-group {
+    margin-bottom: 9px;
+  }
+
+  .auth-page--signup .auth-card .form-label {
+    margin-bottom: 4px;
+  }
+
+  .auth-page--signup .auth-card .grid.grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px !important;
+  }
+
+  .auth-page--signup .auth-card .btn {
+    margin-top: 0;
+  }
+
+  .auth-page--signup .auth-footer-link {
+    margin-top: 10px;
+  }
+}

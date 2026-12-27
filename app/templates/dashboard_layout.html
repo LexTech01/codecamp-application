@@ -7,7 +7,7 @@
 {% block post_responsive_css %}{% if current_user.is_admin %}
 <link
   rel="stylesheet"
-  href="{{ url_for('static', filename='css/admin.css') }}"
+  href="{{ url_for('static', filename='css/admin.css', v='2') }}"
 />
 {% else %}
 <link

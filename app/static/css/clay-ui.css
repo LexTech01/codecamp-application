@@ -1,0 +1,198 @@
+.fa-solid,
+.fa-regular,
+.fa-brands {
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.22),
+    0 2px 3px rgba(17, 40, 68, 0.18);
+}
+
+.sidebar-link .icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 12px;
+  background: linear-gradient(145deg, #fbfdff, #dce8f7);
+  box-shadow:
+    inset 3px 3px 6px rgba(255, 255, 255, 0.92),
+    inset -3px -4px 7px rgba(22, 51, 86, 0.1),
+    3px 4px 8px rgba(20, 42, 70, 0.12);
+  color: var(--accent-primary);
+}
+
+.sidebar-link .icon i {
+  width: auto;
+  color: var(--accent-primary);
+}
+
+.admin-layout .sidebar-link .icon i {
+  color: var(--accent-primary);
+}
+
+.stat-icon,
+.admin-layout .stat-icon {
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: 15px;
+  background: linear-gradient(145deg, #fbfdff, #dce8f7);
+  box-shadow:
+    inset 4px 4px 8px rgba(255, 255, 255, 0.95),
+    inset -4px -5px 9px rgba(22, 51, 86, 0.1),
+    5px 7px 13px rgba(20, 42, 70, 0.14);
+  color: var(--accent-primary);
+}
+
+.admin-layout .stat-card .flex > i.fa-solid {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: 13px;
+  background: linear-gradient(145deg, #fbfdff, #dce8f7);
+  box-shadow:
+    inset 3px 3px 6px rgba(255, 255, 255, 0.94),
+    inset -3px -4px 7px rgba(22, 51, 86, 0.1),
+    4px 5px 10px rgba(20, 42, 70, 0.12);
+}
+
+.flash-icon {
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 12px;
+  box-shadow:
+    inset 3px 3px 6px rgba(255, 255, 255, 0.62),
+    inset -3px -4px 7px rgba(24, 48, 78, 0.08),
+    3px 4px 8px rgba(20, 42, 70, 0.1);
+}
+
+.profile-panel-header > i {
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 13px;
+  background: linear-gradient(145deg, #fbfdff, #dce8f7);
+  box-shadow:
+    inset 3px 3px 6px rgba(255, 255, 255, 0.92),
+    inset -3px -4px 7px rgba(22, 51, 86, 0.1),
+    4px 5px 10px rgba(20, 42, 70, 0.12);
+}
+
+.landing-page .prog-icon {
+  border-radius: 15px;
+  background:
+    radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.35), transparent 58%),
+    rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 4px 4px 8px rgba(255, 255, 255, 0.28),
+    inset -4px -5px 9px rgba(0, 25, 58, 0.18),
+    5px 7px 14px rgba(0, 22, 56, 0.2);
+}
+
+.social-icon {
+  box-shadow:
+    inset 3px 3px 6px rgba(255, 255, 255, 0.1),
+    inset -3px -4px 7px rgba(0, 0, 0, 0.18),
+    3px 5px 10px rgba(0, 0, 0, 0.14);
+}
+
+.student-app-nav a i {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: 11px;
+  background: linear-gradient(145deg, #fbfdff, #dce8f7);
+  box-shadow:
+    inset 3px 3px 6px rgba(255, 255, 255, 0.92),
+    inset -3px -4px 7px rgba(22, 51, 86, 0.1),
+    3px 4px 8px rgba(20, 42, 70, 0.12);
+  color: var(--accent-primary);
+}
+
+.student-app-nav a[aria-current="page"] i {
+  background: linear-gradient(145deg, #e8f2ff, #c8dcf7);
+  box-shadow:
+    inset 3px 3px 6px rgba(255, 255, 255, 0.94),
+    inset -3px -4px 7px rgba(0, 74, 173, 0.12),
+    3px 4px 8px rgba(0, 74, 173, 0.16);
+}
+
+.student-dashboard .sd-hero-art > i {
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: 38% 62% 56% 44% / 43% 40% 60% 57%;
+  background:
+    radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.34), transparent 50%),
+    rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 6px 6px 11px rgba(255, 255, 255, 0.24),
+    inset -7px -8px 13px rgba(0, 32, 73, 0.2),
+    8px 12px 20px rgba(0, 22, 56, 0.2);
+  transform: none;
+}
+
+.student-dashboard .sd-hero-orbit {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow:
+    inset 8px 9px 18px rgba(255, 255, 255, 0.12),
+    inset -9px -10px 18px rgba(0, 27, 64, 0.16),
+    5px 8px 18px rgba(0, 30, 70, 0.12);
+}
+
+.student-dashboard .sd-hero-spark-one {
+  background: radial-gradient(circle at 30% 25%, #fff, #74d8ff 68%);
+  box-shadow:
+    inset 2px 2px 3px rgba(255, 255, 255, 0.74),
+    3px 4px 7px rgba(0, 22, 56, 0.22);
+}
+
+.student-dashboard .sd-hero-spark-two {
+  background: radial-gradient(circle at 30% 25%, #fff3d4, #f5bb60 68%);
+  box-shadow:
+    inset 2px 2px 3px rgba(255, 255, 255, 0.74),
+    3px 4px 7px rgba(0, 22, 56, 0.22);
+}
+
+.pipeline-step .step-dot,
+.student-dashboard .sd-step-node {
+  box-shadow:
+    inset 3px 3px 6px rgba(255, 255, 255, 0.78),
+    inset -3px -4px 7px rgba(22, 51, 86, 0.1),
+    3px 4px 8px rgba(20, 42, 70, 0.1);
+}
+
+.pipeline-step.completed .step-dot,
+.pipeline-step.active .step-dot,
+.student-dashboard .sd-step-done .sd-step-node,
+.student-dashboard .sd-step-active .sd-step-node {
+  background:
+    radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.4), transparent 52%),
+    var(--accent-primary);
+  box-shadow:
+    inset 3px 3px 6px rgba(255, 255, 255, 0.34),
+    inset -4px -5px 8px rgba(0, 31, 74, 0.22),
+    4px 6px 12px rgba(0, 74, 173, 0.2);
+}
+
+.check-icon {
+  box-shadow:
+    inset 2px 2px 4px rgba(255, 255, 255, 0.62),
+    inset -2px -3px 5px rgba(22, 51, 86, 0.1),
+    2px 3px 6px rgba(20, 42, 70, 0.1);
+}
+
+.checklist-item.done .check-icon {
+  box-shadow:
+    inset 2px 2px 4px rgba(255, 255, 255, 0.34),
+    inset -2px -3px 5px rgba(0, 31, 74, 0.2),
+    2px 3px 6px rgba(20, 42, 70, 0.12);
+}
+
+@media (max-width: 480px) {
+  .sidebar-link .icon {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+  }
+}

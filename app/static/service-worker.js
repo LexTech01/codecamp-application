@@ -1,16 +1,20 @@
 "use strict";
 
-const CACHE_NAME = "cellusys-pwa-v9";
+const CACHE_NAME = "cellusys-pwa-v10";
 const OFFLINE_URL = "/offline";
 const APP_SHELL = [
   "/offline",
   "/static/css/variables.css",
   "/static/css/main.css",
-  "/static/css/components.css",
-  "/static/css/dashboard.css",
-  "/static/css/student-app.css",
-  "/static/css/admin.css",
+  "/static/css/components.css?v=4",
+  "/static/css/animations.css",
+  "/static/css/responsive.css?v=28",
+  "/static/css/clay-ui.css?v=1",
+  "/static/js/theme.js",
   "/static/js/app.js",
+  "/static/js/pwa.js?v=4",
+  "/static/js/aos-init.js",
+  "/static/js/offline.js",
   "/static/images/cellusys-app-icon-192.png",
   "/static/images/cellusys-app-icon-512.png",
   "/static/images/cellusys-app-maskable-512.png",

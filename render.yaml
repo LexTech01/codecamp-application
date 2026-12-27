@@ -12,8 +12,9 @@ services:
     plan: starter
     region: frankfurt
     autoDeploy: true
+    healthCheckPath: /health
     buildCommand: pip install -r requirements.txt
-    startCommand: ./start.sh
+    startCommand: bash ./start.sh
     disk:
       name: cellusys-uploads
       mountPath: /var/data
@@ -21,7 +22,16 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.9"
+      - key: FLASK_ENV
+        value: production
+      - key: SEED_DEMO
+        value: "false"
       - key: REDIS_URL
+        fromService:
+          name: cellusys-cache
+          type: keyvalue
+          property: connectionString
+      - key: RATELIMIT_STORAGE_URI
         fromService:
           name: cellusys-cache
           type: keyvalue

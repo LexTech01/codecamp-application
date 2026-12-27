@@ -185,7 +185,14 @@ class Config:
     REMINDER_DAYS_TEST = int(os.environ.get("REMINDER_DAYS_TEST", "3"))
     RATELIMIT_ENABLED = os.environ.get("RATELIMIT_ENABLED", "true").lower() == "true"
     RATELIMIT_DEFAULT = "200 per day; 50 per hour"
-    RATELIMIT_STORAGE_URL = os.environ.get("RATELIMIT_STORAGE_URL", _redis_url or "memory://")
+    _ratelimit_storage_uri = (
+        os.environ.get("RATELIMIT_STORAGE_URI")
+        or os.environ.get("RATELIMIT_STORAGE_URL")
+        or _redis_url
+        or "memory://"
+    )
+    RATELIMIT_STORAGE_URI = _ratelimit_storage_uri
+    RATELIMIT_STORAGE_URL = _ratelimit_storage_uri
 
     # Flask-Caching
     CACHE_TYPE = os.environ.get("CACHE_TYPE", "RedisCache" if _redis_url else "SimpleCache")

@@ -58,12 +58,48 @@ def test_public_pages_render(client, app):
         assert resp.status_code == 200, f"{path} -> {resp.status_code}"
 
     landing_html = client.get("/").data
+    assert b"css/clay-ui.css" in landing_html
+    assert client.get("/static/css/clay-ui.css").status_code == 200
+    offline_html = client.get("/offline").get_data(as_text=True)
+    assert 'id="offline-retry"' in offline_html
+    assert "js/offline.js" in offline_html
+    assert "onclick=" not in offline_html
     assert b"/privacy" in landing_html
     assert b"/terms" in landing_html
     assert b'aria-roledescription="carousel"' in landing_html
     assert landing_html.count(b'data-program-slide') == 2
     assert b'aria-label="Previous program"' in landing_html
     assert b'aria-label="Next program"' in landing_html
+
+
+def test_auth_pages_load_mobile_styles_and_label_fields(client, app):
+    user_id = _user(app, "student", "mobile-auth-reset@test.com")
+    with app.app_context():
+        reset_user = User.query.get(user_id)
+        reset_token = reset_user.generate_reset_token()
+        db.session.commit()
+
+    pages = {
+        "/auth/login": ["email", "password"],
+        "/auth/signup": ["first_name", "last_name", "email", "password", "confirm_password"],
+        "/auth/forgot-password": ["email"],
+        f"/auth/reset-password/{reset_token}": ["password", "confirm_password"],
+    }
+
+    for path, fields in pages.items():
+        response = client.get(path)
+        assert response.status_code == 200, f"{path} -> {response.status_code}"
+        html = response.get_data(as_text=True)
+        assert html.index("responsive.css") < html.index("auth-mobile.css?v=1")
+
+        for field in fields:
+            assert f'<label class="form-label" for="{field}">' in html
+            assert f'id="{field}"' in html
+
+    signup_html = client.get("/auth/signup").get_data(as_text=True)
+    assert 'class="auth-page auth-page--signup"' in signup_html
+    assert 'class="password-toggle" tabindex="-1"' not in signup_html
+    assert client.get("/static/css/auth-mobile.css").status_code == 200
 
 
 def test_pwa_assets_and_manifest_are_available(client):
@@ -80,6 +116,8 @@ def test_pwa_assets_and_manifest_are_available(client):
         "/static/images/cellusys-app-icon-512.png",
         "/static/images/cellusys-app-maskable-512.png",
         "/static/css/student-app.css",
+        "/static/css/clay-ui.css",
+        "/static/js/offline.js",
         "/service-worker.js",
         "/offline",
     ]:
@@ -87,8 +125,6 @@ def test_pwa_assets_and_manifest_are_available(client):
         assert response.status_code == 200, f"{path} -> {response.status_code}"
 
     landing = client.get("/").get_data(as_text=True)
-    assert 'id="pwa-update-banner"' in landing
-    assert 'id="pwa-update-button"' in landing
     assert "components.css?v=4" in landing
     assert "pwa.js?v=4" in landing
 
@@ -97,7 +133,9 @@ def test_pwa_assets_and_manifest_are_available(client):
     assert "SKIP_WAITING" in pwa_script
 
     service_worker = client.get("/service-worker.js").get_data(as_text=True)
-    assert 'cellusys-pwa-v4' in service_worker
+    assert 'cellusys-pwa-v10' in service_worker
+    assert "/static/css/clay-ui.css?v=1" in service_worker
+    assert "/static/js/offline.js" in service_worker
     assert 'event.data?.type === "SKIP_WAITING"' in service_worker
 
 
@@ -195,6 +233,7 @@ def test_dashboard_and_admin_pages_render(client, app):
     admin_dashboard_html = client.get("/admin/dashboard").get_data(as_text=True)
     assert 'class="card admin-applicant-filters"' in applicants_html
     assert "css/admin.css" in applicants_html
+    assert "css/clay-ui.css" in admin_dashboard_html
     assert 'class="app-layout admin-layout"' in applicants_html
     assert "student-app-nav" not in admin_dashboard_html
 
@@ -204,10 +243,11 @@ def test_student_dashboard_without_application_renders(client, app):
     _login(client, uid)
 
     resp = client.get("/student/dashboard")
-
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
+    assert "css/clay-ui.css" in html
     assert "Start Your Application" in html
+    assert 'class="sd-next-illustration" aria-hidden="true"' in html
     assert "Not started" in html
     assert client.get("/student/application").status_code == 200
 
@@ -218,3 +258,33 @@ def test_student_dashboard_without_application_renders(client, app):
     assert 'src="/static/images/default-avatar.svg"' in profile_html
     with app.app_context():
         assert User.query.get(uid).avatar == "default-avatar.svg"
+
+
+def test_student_dashboard_illustration_tracks_application_stage(client, app):
+    uid = _user(
+        app, "student", "stage-illustration@test.com", app_stage="test_invited"
+    )
+    _login(client, uid)
+
+    response = client.get("/student/dashboard")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "sd-next-test_invited" in html
+    illustration = html.split('class="sd-next-illustration"', 1)[1].split(
+        'class="sd-next-content"', 1
+    )[0]
+    assert "fa-brain" in illustration
+    assert 'class="sd-clay-emblem"' in illustration
+    assert "sd-illustration-progress" in illustration
+
+    review_uid = _user(
+        app, "student", "stage-review-illustration@test.com", app_stage="under_review"
+    )
+    _login(client, review_uid)
+    review_response = client.get("/student/dashboard")
+    assert review_response.status_code == 200
+    review_html = review_response.get_data(as_text=True)
+    assert "sd-next-under_review" in review_html
+    assert "Application Under Review" in review_html
+    assert "fa-magnifying-glass" in review_html

@@ -42,15 +42,15 @@
 
 .admin-layout .sidebar {
   width: var(--sidebar-width);
-  background: var(--admin-nav);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: none;
+  background: var(--admin-panel);
+  border-right: 1px solid var(--admin-line);
+  box-shadow: 2px 0 20px rgba(0, 0, 0, 0.05);
 }
 
 .admin-layout .sidebar-header {
   padding: 22px 18px;
-  background: var(--admin-nav);
-  border-bottom-color: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(to right, #004aad, #0066cc, #2a47a9);
+  border-bottom-color: rgba(255, 255, 255, 0.18);
 }
 
 .admin-layout .sidebar-header .logo {
@@ -71,7 +71,7 @@
   margin-bottom: 4px;
   padding: 11px 12px;
   border-radius: 8px;
-  color: #bac6d5;
+  color: var(--admin-muted);
   font-size: 0.87rem;
   transition:
     background-color 150ms ease,
@@ -79,28 +79,28 @@
 }
 
 .admin-layout .sidebar-link i {
-  color: #8999ad;
+  color: var(--admin-muted);
   font-size: 0.95rem;
 }
 
 .admin-layout .sidebar-link:hover {
-  background: rgba(255, 255, 255, 0.07);
-  color: #ffffff;
+  background: var(--color-primary-light);
+  color: var(--admin-ink);
 }
 
 .admin-layout .sidebar-link:active {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: var(--color-primary-light);
+  color: var(--admin-ink);
 }
 
 .admin-layout .sidebar-link:hover i,
 .admin-layout .sidebar-link.active i {
-  color: #ffffff;
+  color: var(--accent-primary);
 }
 
 .admin-layout .sidebar-link.active {
-  background: rgba(75, 145, 226, 0.2);
-  color: #ffffff;
+  background: var(--color-primary-light);
+  color: var(--admin-ink);
   font-weight: 600;
 }
 
@@ -111,7 +111,7 @@
   left: -12px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: #79b5ff;
+  background: var(--accent-secondary);
   content: "";
 }
 
@@ -120,8 +120,8 @@
 }
 
 .admin-layout .sidebar-footer .sidebar-link:hover {
-  background: rgba(220, 53, 69, 0.16);
-  color: #ffd2d6;
+  background: rgba(220, 53, 69, 0.1);
+  color: var(--error);
 }
 
 .admin-layout .dashboard-topbar {

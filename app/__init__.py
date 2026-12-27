@@ -78,10 +78,10 @@ def create_app(config_class=Config, config_override=None):
     if (
         not app.debug
         and not app.testing
-        and str(app.config.get("RATELIMIT_STORAGE_URL", "")).startswith("memory")
+        and str(app.config.get("RATELIMIT_STORAGE_URI", "")).startswith("memory")
     ):
         raise RuntimeError(
-            "RATELIMIT_STORAGE_URL must be set to a shared backend (e.g. Redis) "
+            "RATELIMIT_STORAGE_URI must be set to a shared backend (e.g. Redis) "
             "in production; the in-memory limiter does not work across workers."
         )
 

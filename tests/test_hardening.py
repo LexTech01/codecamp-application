@@ -1,7 +1,7 @@
 """Tests for security hardening: rate limits, open redirects, hashed tokens."""
 import pytest
 from datetime import datetime, timezone
-from app import create_app, db, seed_database
+from app import create_app, db, limiter, seed_database
 from app.models.user import User, find_user_by_reset_token
 from app.models.assessment import Assessment
 
@@ -123,7 +123,7 @@ def test_debug_rejected_against_postgres():
             "TESTING": False,
             "SECRET_KEY": "strong-secret",
             "SQLALCHEMY_DATABASE_URI": "postgresql://u:p@localhost/mydb",
-            "RATELIMIT_STORAGE_URL": "redis://localhost:6379/0",
+            "RATELIMIT_STORAGE_URI": "redis://localhost:6379/0",
         })
 
 
@@ -133,7 +133,7 @@ def test_missing_secret_key_rejected_in_prod():
             "TESTING": False,
             "SECRET_KEY": "",
             "SQLALCHEMY_DATABASE_URI": "postgresql://u:p@localhost/mydb",
-            "RATELIMIT_STORAGE_URL": "redis://localhost:6379/0",
+            "RATELIMIT_STORAGE_URI": "redis://localhost:6379/0",
         })
 
 
@@ -143,8 +143,21 @@ def test_ratelimit_requires_shared_backend_in_prod():
             "TESTING": False,
             "SECRET_KEY": "strong-secret",
             "SQLALCHEMY_DATABASE_URI": "postgresql://u:p@localhost/mydb",
-            "RATELIMIT_STORAGE_URL": "memory://",
+            "RATELIMIT_STORAGE_URI": "memory://",
         })
+
+
+def test_ratelimiter_uses_configured_redis_storage(tmp_path):
+    app = create_app(config_override={
+        "TESTING": True,
+        "SECRET_KEY": "test-secret",
+        "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'rate-limit.db'}",
+        "CACHE_TYPE": "SimpleCache",
+        "SESSION_TYPE": "filesystem",
+        "RATELIMIT_STORAGE_URI": "redis://localhost:6379/0",
+    })
+
+    assert limiter._storage.__class__.__name__ == "RedisStorage"
 
 
 def test_seed_demo_skipped_in_production(client, app, monkeypatch):
