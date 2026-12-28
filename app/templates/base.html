@@ -4,6 +4,43 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{% block title %}Cellusys CodeCamp{% endblock %}</title>
+    <meta
+      name="description"
+      content="{% block meta_description %}Cellusys CodeCamp helps talented young adults gain real-world software engineering and telecom skills through scholarship-funded training, mentorship, and industry-ready projects.{% endblock %}"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://www.cellusyscodecamp.org/" />
+    <meta property="og:site_name" content="Cellusys CodeCamp" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="{{ self.title() }}" />
+    <meta property="og:description" content="{{ self.meta_description() }}" />
+    <meta
+      property="og:image"
+      content="https://www.cellusyscodecamp.org/static/images/og-preview.jpg"
+    />
+    <meta
+      property="og:image:secure_url"
+      content="https://www.cellusyscodecamp.org/static/images/og-preview.jpg"
+    />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Cellusys CodeCamp logo" />
+    <meta
+      property="og:video"
+      content="https://www.cellusyscodecamp.org/static/videos/campvid.mp4"
+    />
+    <meta property="og:video:type" content="video/mp4" />
+    <meta property="og:video:width" content="1440" />
+    <meta property="og:video:height" content="1440" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{{ self.title() }}" />
+    <meta name="twitter:description" content="{{ self.meta_description() }}" />
+    <meta
+      name="twitter:image"
+      content="https://www.cellusyscodecamp.org/static/images/og-preview.jpg"
+    />
+    <meta name="twitter:image:alt" content="Cellusys CodeCamp logo" />
     <link
       rel="icon"
       href="{{ url_for('static', filename='images/cellusys-app-icon-192.png') }}"
