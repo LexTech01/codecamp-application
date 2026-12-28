@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "cellusys-pwa-v10";
+const CACHE_NAME = "cellusys-pwa-v18";
 const OFFLINE_URL = "/offline";
 const APP_SHELL = [
   "/offline",

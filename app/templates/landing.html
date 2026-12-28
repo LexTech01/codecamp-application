@@ -2,9 +2,13 @@
 block extra_css %}
 <link
   rel="stylesheet"
-  href="{{ url_for('static', filename='css/landing.css', v='2') }}"
+  href="{{ url_for('static', filename='css/landing.css', v='5') }}"
 />
-{% endblock %} {% block body %}
+{% endblock %}
+{% block post_responsive_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing-mobile-hero.css', v='6') }}" />
+{% endblock %}
+{% block body %}
 <div class="landing-page">
   <header class="navbar">
     <div class="nav-overlay"></div>
@@ -839,5 +843,5 @@ block extra_css %}
   </footer>
 </div>
 <script src="{{ url_for('static', filename='js/landing.js') }}"></script>
-<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js', v='3') }}"></script>
 {% endblock %}

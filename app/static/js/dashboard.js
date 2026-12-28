@@ -120,19 +120,30 @@ function initCharts() {
 
 // hero image slider
 function initHeroSlider() {
-  const slides = document.querySelectorAll(".slide");
+  const hero = document.querySelector(".landing-hero");
+  if (!hero) return;
+  const slides = hero.querySelectorAll(".slide");
   if (!slides.length) return;
 
   let currentIndex = 0;
+  let timer = null;
+  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let playing = !motionPreference.matches;
 
   function changeSlide() {
     slides[currentIndex].classList.remove("active");
-    currentIndex++;
-    if (currentIndex >= slides.length) {
-      currentIndex = 0;
-    }
+    currentIndex = (currentIndex + 1) % slides.length;
     slides[currentIndex].classList.add("active");
   }
 
-  setInterval(changeSlide, 6000);
+  function updatePlayback() {
+    if (timer !== null) window.clearInterval(timer);
+    timer = playing ? window.setInterval(changeSlide, 6000) : null;
+  }
+
+  motionPreference.addEventListener("change", (event) => {
+    playing = !event.matches;
+    updatePlayback();
+  });
+  updatePlayback();
 }
