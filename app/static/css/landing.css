@@ -183,8 +183,8 @@ body {
   top: auto;
   transform: none;
   background: rgba(0, 0, 0, 1);
-  width: min(490px, 100%);
-  height: min(420px, 52vh);
+  width: min(460px, 100%);
+  height: min(395px, 50vh);
   border-radius: 16px;
   box-shadow: 0 14px 48px rgba(0, 0, 0, 0.2);
   transition: all 0.3s ease-in-out;
@@ -243,8 +243,8 @@ body {
   }
 
   .landing-hero .hero-img {
-    width: min(530px, 100%);
-    height: min(450px, 55vh);
+    width: min(500px, 100%);
+    height: min(420px, 52vh);
     box-shadow: 0 18px 56px rgba(0, 0, 0, 0.24);
   }
 

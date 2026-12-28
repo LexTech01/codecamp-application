@@ -126,9 +126,6 @@ function initHeroSlider() {
   if (!slides.length) return;
 
   let currentIndex = 0;
-  let timer = null;
-  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let playing = !motionPreference.matches;
 
   function changeSlide() {
     slides[currentIndex].classList.remove("active");
@@ -136,14 +133,5 @@ function initHeroSlider() {
     slides[currentIndex].classList.add("active");
   }
 
-  function updatePlayback() {
-    if (timer !== null) window.clearInterval(timer);
-    timer = playing ? window.setInterval(changeSlide, 6000) : null;
-  }
-
-  motionPreference.addEventListener("change", (event) => {
-    playing = !event.matches;
-    updatePlayback();
-  });
-  updatePlayback();
+  window.setInterval(changeSlide, 6000);
 }

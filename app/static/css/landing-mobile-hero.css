@@ -13,7 +13,7 @@
     min-height: 95vh;
     margin: 0;
     padding: calc(var(--navbar-height) + 32px) 20px
-      max(44px, calc(env(safe-area-inset-bottom) + 20px));
+      max(76px, calc(env(safe-area-inset-bottom) + 52px));
     align-items: flex-end;
   }
 
