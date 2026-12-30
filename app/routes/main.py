@@ -53,12 +53,18 @@ def uploaded_announcement_image(filename):
 
 @main_bp.route("/media/gallery/<path:filename>")
 def gallery_image(filename):
-    upload_folder = current_app.config["GALLERY_UPLOAD_FOLDER"]
-    if os.path.isfile(os.path.join(upload_folder, filename)):
-        return send_from_directory(upload_folder, filename)
-    return send_from_directory(
-        os.path.join(current_app.static_folder, "images", "gallery"), filename
+    # Gallery rows can reference either uploaded files or the original bundled
+    # assets. Keep both the gallery directory and the legacy images directory
+    # available so records created before the gallery was reorganized still work.
+    image_directories = (
+        current_app.config["GALLERY_UPLOAD_FOLDER"],
+        os.path.join(current_app.static_folder, "images", "gallery"),
+        os.path.join(current_app.static_folder, "images"),
     )
+    for image_directory in image_directories:
+        if os.path.isfile(os.path.join(image_directory, filename)):
+            return send_from_directory(image_directory, filename)
+    return current_app.response_class(status=404)
 
 
 @main_bp.route("/service-worker.js")
