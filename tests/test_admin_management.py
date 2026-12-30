@@ -568,6 +568,72 @@ def test_assign_unassigned_form_driven(app, client):
         assert app_obj.pipeline_stage == "onboarding"
 
 
+def test_cohort_assignment_notifies_only_when_membership_changes(app, client, monkeypatch):
+    admin_id = _create_admin(app, "cohort-notify-admin@test.com")
+    student_id = _create_student(app, "cohort-notify-student@test.com")
+    app_id = _submit_application(app, student_id, stage="accepted")
+    with app.app_context():
+        cohort = Cohort(name="Cohort Notify")
+        db.session.add(cohort)
+        db.session.commit()
+        cohort_id = cohort.id
+
+    queued = []
+    monkeypatch.setattr(
+        "app.tasks.notifications.queue_notification_task",
+        lambda task, *args: queued.append((task.name, args)),
+    )
+    _login(client, admin_id)
+
+    first = client.post(f"/admin/cohorts/{cohort_id}/assign", data={"app_ids": [str(app_id)]})
+    second = client.post(f"/admin/cohorts/{cohort_id}/assign", data={"app_ids": [str(app_id)]})
+
+    assert first.status_code == second.status_code == 302
+    with app.app_context():
+        notices = Notification.query.filter_by(user_id=student_id, title="Added to a Cohort").all()
+        assert len(notices) == 1
+        assert notices[0].message.endswith("Check your dashboard for cohort updates and next steps.")
+    assert len(queued) == 1
+    assert queued[0][0] == "app.tasks.notifications.cohort_assignment"
+
+
+def test_admin_cohort_message_reaches_current_members_in_app_and_email(app, client, monkeypatch):
+    admin_id = _create_admin(app, "cohort-message-admin@test.com")
+    first_student = _create_student(app, "cohort-message-one@test.com")
+    second_student = _create_student(app, "cohort-message-two@test.com")
+    with app.app_context():
+        cohort = Cohort(name="Cohort Broadcast")
+        db.session.add(cohort)
+        db.session.flush()
+        for student_id in (first_student, second_student):
+            db.session.add(Application(
+                user_id=student_id,
+                is_submitted=True,
+                pipeline_stage="onboarding",
+                cohort_name=cohort.name,
+            ))
+        db.session.commit()
+        cohort_id = cohort.id
+
+    queued = []
+    monkeypatch.setattr(
+        "app.tasks.notifications.queue_notification_task",
+        lambda task, *args: queued.append((task.name, args)),
+    )
+    _login(client, admin_id)
+
+    response = client.post(
+        f"/admin/cohorts/{cohort_id}/notify",
+        data={"title": "Schedule update", "message": "Classes start Monday."},
+    )
+
+    assert response.status_code == 302
+    with app.app_context():
+        assert Notification.query.filter_by(title="Schedule update").count() == 2
+    assert len(queued) == 2
+    assert {args[0] for _task_name, args in queued} == {first_student, second_student}
+
+
 def test_assign_unassigned_bad_cohort(app, client):
     admin_id = _create_admin(app)
     _login(client, admin_id)

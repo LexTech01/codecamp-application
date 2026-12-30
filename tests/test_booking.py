@@ -231,6 +231,39 @@ def test_approved_booking_locked_for_student(client, app):
         assert booking.status == "approved"
 
 
+def test_empty_interview_schedule_explains_new_slots_will_be_emailed(client, app):
+    with app.app_context():
+        student = User(email="empty-slots@test.com", first_name="Empty", last_name="Slots")
+        student.set_password("pass")
+        db.session.add(student)
+        db.session.flush()
+        application = Application(
+            user_id=student.id,
+            is_submitted=True,
+            pipeline_stage="test_completed",
+        )
+        assessment = Assessment(title="Aptitude", pass_score=70)
+        db.session.add_all([application, assessment])
+        db.session.flush()
+        db.session.add(TestAttempt(
+            user_id=student.id,
+            assessment_id=assessment.id,
+            score=85,
+            passed=True,
+            completed_at=datetime.now(timezone.utc),
+        ))
+        db.session.commit()
+        student_id = student.id
+
+    _login(client, student_id)
+
+    response = client.get("/student/interview")
+
+    assert response.status_code == 200
+    assert b"No interview slots are available right now." in response.data
+    assert b"We\xe2\x80\x99ll email you when new interview times are added." in response.data
+
+
 def test_interviews_page_renders_approved_booking(client, app):
     admin_id, booking_id = _make_scheduled_booking(
         app, "render@test.com", "stu-render@test.com"
@@ -586,6 +619,30 @@ def test_create_slots_capped_at_four_per_day(client, app):
         assert len(slots) == 4  # fifth slot rejected by the daily cap
         for s in slots:
             assert s.start_time < datetime.strptime("19:00", "%H:%M").time()
+
+
+def test_creating_interview_slots_queues_availability_email_batch(client, app, monkeypatch):
+    with app.app_context():
+        admin = User(email="slot-batch-admin@test.com", first_name="Slot", last_name="Admin", role="admin")
+        admin.set_password("pass")
+        db.session.add(admin)
+        db.session.commit()
+        admin_id = admin.id
+    _login(client, admin_id)
+    queued = []
+    monkeypatch.setattr(
+        "app.tasks.notifications.queue_notification_task",
+        lambda task, *args: queued.append((task.name, args)),
+    )
+
+    response = client.post("/admin/interviews/slots", data={
+        "slot_date": (date.today() + timedelta(days=6)).isoformat(),
+        "times": ["09:00-09:30", "10:00-10:30"],
+    })
+
+    assert response.status_code == 302
+    assert len(queued) == 1
+    assert queued[0][0] == "app.tasks.notifications.interview_slots_available"
 
 
 def test_cancel_completed_reverts_stage(client, app):

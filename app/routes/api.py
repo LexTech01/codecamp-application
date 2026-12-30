@@ -352,6 +352,16 @@ def submit_assessment(assessment_id):
     db.session.commit()
     if app_record:
         queue_application_sync(app_record.id)
+        if attempt.passed:
+            from app.tasks.notifications import (
+                email_student_no_interview_slots,
+                queue_notification_task,
+            )
+            queue_notification_task(
+                email_student_no_interview_slots,
+                app_record.id,
+                url_for("student.interview_schedule", _external=True),
+            )
 
     push_notification_ids = [
         notification.id

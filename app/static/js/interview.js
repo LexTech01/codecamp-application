@@ -33,6 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const confirmBtn = document.getElementById("confirmBooking");
   const bookingPanel = document.getElementById("bookingPanel");
   const confirmPanel = document.getElementById("confirmPanel");
+  const noSlotsNotice = document.getElementById("noInterviewSlotsNotice");
 
   init();
 
@@ -40,6 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const data = await Cellusys.fetchJSON("/api/interview/available-dates");
       state.availableDates = data.dates || [];
+      if (noSlotsNotice) noSlotsNotice.hidden = state.availableDates.length > 0;
       const currentMonthPrefix = [
         state.currentMonth.getFullYear(),
         String(state.currentMonth.getMonth() + 1).padStart(2, "0"),
@@ -129,7 +131,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!availableInMonth) {
       const message = state.availableDates.length
         ? "No slots this month. Use the arrows to find dates with availability."
-        : "No upcoming interview slots are available yet.";
+        : "No interview slots are available right now. We’ll email you when new times are added.";
       html += `<div class="cal-empty">${message}</div>`;
     }
 

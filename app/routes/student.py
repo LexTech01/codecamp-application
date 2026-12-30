@@ -421,6 +421,16 @@ def interview_schedule():
     booking = InterviewBooking.query.filter_by(user_id=current_user.id).filter(
         InterviewBooking.status.in_(["scheduled", "approved", "completed"])
     ).first()
+    if app_record and app_record.pipeline_stage == "test_completed" and not booking:
+        from app.tasks.notifications import (
+            email_student_no_interview_slots,
+            queue_notification_task,
+        )
+        queue_notification_task(
+            email_student_no_interview_slots,
+            app_record.id,
+            url_for("student.interview_schedule", _external=True),
+        )
     interviewer = User.query.filter_by(role="admin").first()
     profile = InterviewerProfile.query.first() if interviewer else None
     return render_template(

@@ -73,11 +73,16 @@ def _send_interview_reminder(user, slot, window):
         subject = "Cellusys CodeCamp — Interview Starting Soon"
         lead = f"Your interview starts in about 2 hours: {when}."
 
+    if slot.booking.status == "approved":
+        follow_up = "Log in to your dashboard to view your interview details."
+    else:
+        follow_up = "Log in to your dashboard if you need to reschedule or cancel."
+
     text_body = (
         f"Hi {user.first_name},\n\n"
         f"{lead}\n"
         f"Location: {LOCATION}.\n"
-        f"Log in to your dashboard if you need to reschedule or cancel.\n\n"
+        f"{follow_up}\n\n"
         f"Cellusys CodeCamp"
     )
     html_body = (
@@ -85,7 +90,7 @@ def _send_interview_reminder(user, slot, window):
         f"<p>Hi {user.first_name},</p>"
         f"<p>{lead}</p>"
         f"<p>Location: <strong>{LOCATION}</strong>.</p>"
-        f"<p>Log in to your dashboard if you need to reschedule or cancel.</p>"
+        f"<p>{follow_up}</p>"
     )
     email_sent = _send(user, kind, dedupe_key, subject, text_body, html_body)
     if email_sent:

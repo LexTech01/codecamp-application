@@ -1,5 +1,6 @@
 """Interview management routes."""
 from datetime import datetime, date, timezone
+import uuid
 from flask import render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from sqlalchemy import and_, or_
@@ -151,6 +152,15 @@ def create_slots():
             existing_count += 1
     db.session.commit()
     if created:
+        from app.tasks.notifications import (
+            email_students_interview_slots_available,
+            queue_notification_task,
+        )
+        queue_notification_task(
+            email_students_interview_slots_available,
+            uuid.uuid4().hex,
+            url_for("student.interview_schedule", _external=True),
+        )
         flash(f"{created} time slot(s) created.", "success")
     else:
         flash("No slots were created. Check for duplicates, invalid times, or the four-per-day limit.", "warning")

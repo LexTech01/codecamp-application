@@ -1,11 +1,12 @@
 """Cohort management routes."""
 from datetime import datetime, timezone
+import uuid
 from flask import render_template, redirect, url_for, flash, request, Response
 from flask_login import login_required, current_user
 from app import db
 from app.models.application import Application
 from app.models.cohort import Cohort
-from app.models.notification import Notification
+from app.models.user import User
 from app.routes.admin import admin_bp
 from app.utils.decorators import admin_required
 from app.utils import outbox
@@ -125,6 +126,7 @@ def delete_cohort(cohort_id):
 
 def _assign_to_cohort(cohort, app_ids, notes):
     assigned = 0
+    newly_assigned = []
     for app_id in app_ids:
         try:
             app_id = int(app_id)
@@ -132,15 +134,42 @@ def _assign_to_cohort(cohort, app_ids, notes):
             continue
         app_record = Application.query.get(app_id)
         if app_record and app_record.pipeline_stage in ("accepted", "onboarding", "enrolled"):
+            cohort_changed = app_record.cohort_name != cohort.name
             app_record.cohort_name = cohort.name
             app_record.cohort_notes = notes
-            app_record.cohort_assigned_at = datetime.now(timezone.utc)
+            if cohort_changed:
+                app_record.cohort_assigned_at = datetime.now(timezone.utc)
             if app_record.pipeline_stage == "accepted":
                 app_record.pipeline_stage = "onboarding"
                 app_record.status = "onboarding"
             app_record.updated_at = datetime.now(timezone.utc)
             assigned += 1
-    return assigned
+            if cohort_changed:
+                newly_assigned.append(app_record)
+    return assigned, newly_assigned
+
+
+def _notify_new_cohort_members(cohort, applications):
+    email_jobs = []
+    for app_record in applications:
+        assigned_at = app_record.cohort_assigned_at
+        if assigned_at.tzinfo is None:
+            assigned_at = assigned_at.replace(tzinfo=timezone.utc)
+        assignment_key = assigned_at.astimezone(timezone.utc).isoformat()
+        outbox.notify(
+            app_record.user_id,
+            "Added to a Cohort",
+            f"You have been added to {cohort.name}. Check your dashboard for cohort updates and next steps.",
+            url_for("student.dashboard"),
+            dedupe_key=f"cohort-assigned:{app_record.id}:{cohort.id}:{assignment_key}",
+        )
+        email_jobs.append((
+            app_record.id,
+            cohort.name,
+            assignment_key,
+            url_for("student.dashboard", _external=True),
+        ))
+    return email_jobs
 
 
 @admin_bp.route("/cohorts/<int:cohort_id>/assign", methods=["POST"])
@@ -152,8 +181,14 @@ def assign_cohort(cohort_id):
     if not app_ids:
         flash("No students selected.", "warning")
         return redirect(url_for("admin.cohorts"))
-    assigned = _assign_to_cohort(cohort, app_ids, request.form.get("notes", "").strip())
+    assigned, newly_assigned = _assign_to_cohort(
+        cohort, app_ids, request.form.get("notes", "").strip()
+    )
+    email_jobs = _notify_new_cohort_members(cohort, newly_assigned)
     db.session.commit()
+    from app.tasks.notifications import email_student_cohort_assignment, queue_notification_task
+    for job in email_jobs:
+        queue_notification_task(email_student_cohort_assignment, *job)
     flash(f"{assigned} student(s) assigned to {cohort.name}.", "success")
     return redirect(url_for("admin.cohorts"))
 
@@ -168,8 +203,12 @@ def assign_unassigned():
     if not app_ids:
         flash("No students selected.", "warning")
         return redirect(url_for("admin.cohorts"))
-    assigned = _assign_to_cohort(cohort, app_ids, "")
+    assigned, newly_assigned = _assign_to_cohort(cohort, app_ids, "")
+    email_jobs = _notify_new_cohort_members(cohort, newly_assigned)
     db.session.commit()
+    from app.tasks.notifications import email_student_cohort_assignment, queue_notification_task
+    for job in email_jobs:
+        queue_notification_task(email_student_cohort_assignment, *job)
     flash(f"{assigned} student(s) assigned to {cohort.name}.", "success")
     return redirect(url_for("admin.cohorts"))
 
@@ -190,6 +229,25 @@ def notify_cohort(cohort_id):
         outbox.notify(app.user_id, title, message, url_for("student.announcements"))
         sent += 1
     db.session.commit()
+    broadcast_key = uuid.uuid4().hex
+    from app.tasks.notifications import email_cohort_message_member, queue_notification_task
+    member_user_ids = (
+        db.session.query(User.id)
+        .join(Application, Application.user_id == User.id)
+        .filter(Application.cohort_name == cohort.name, User.is_active.is_(True))
+        .distinct()
+        .all()
+    )
+    for (user_id,) in member_user_ids:
+        queue_notification_task(
+            email_cohort_message_member,
+            user_id,
+            cohort.name,
+            title,
+            message,
+            broadcast_key,
+            url_for("student.dashboard", _external=True),
+        )
     flash(f"Notification sent to {sent} student(s) in {cohort.name}.", "success")
     return redirect(url_for("admin.cohorts"))
 

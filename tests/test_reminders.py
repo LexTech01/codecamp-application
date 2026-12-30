@@ -76,6 +76,25 @@ def test_interview_2h_reminder_sent(app):
         assert len(_messages("interview_reminder_2h")) == 1
 
 
+def test_approved_interview_reminder_does_not_offer_unavailable_changes(app):
+    with app.app_context():
+        admin_id = _make_user(app, "approved-reminder-admin@rem.com", role="admin")
+        student_id = _make_user(app, "approved-reminder-student@rem.com")
+        _make_booking(
+            admin_id,
+            student_id,
+            _now() + timedelta(hours=25),
+            status="approved",
+        )
+
+        report = run_due_reminders.run()
+
+        assert report["interview_reminder_24h"] == 1
+        message = _messages("interview_reminder_24h")[0].body.lower()
+        assert "view your interview details" in message
+        assert "reschedule or cancel" not in message
+
+
 def test_no_reminder_for_cancelled_booking(app):
     with app.app_context():
         admin_id = _make_user(app, "admin3@rem.com", role="admin")
