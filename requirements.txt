@@ -8,6 +8,7 @@ Flask-Limiter==4.1.1
 WTForms==3.1.2
 Werkzeug==3.0.3
 python-dotenv==1.0.1
+Pillow>=10.3,<13
 
 # Database
 SQLAlchemy==2.0.30

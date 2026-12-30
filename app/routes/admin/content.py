@@ -11,6 +11,7 @@ from app.models.assessment import Assessment
 from app.models.gallery import GalleryItem, GALLERY_CATEGORIES
 from app.routes.admin import admin_bp
 from app.utils.decorators import admin_required
+from app.utils.image_processing import save_uploaded_image
 
 logger = logging.getLogger(__name__)
 
@@ -49,9 +50,7 @@ def manage_announcements():
                 fname = secure_filename(image.filename)
                 unique = f"{uuid.uuid4().hex}_{fname}"
                 upload_path = current_app.config["UPLOAD_FOLDER"]
-                os.makedirs(upload_path, exist_ok=True)
-                image.save(os.path.join(upload_path, unique))
-                filename = unique
+                filename = save_uploaded_image(image, upload_path, unique)
 
         ann = Announcement(
             title=request.form.get("title"),
@@ -134,8 +133,7 @@ def manage_gallery():
         fname = secure_filename(image.filename)
         unique = f"{uuid.uuid4().hex}_{fname}"
         folder = current_app.config["GALLERY_UPLOAD_FOLDER"]
-        os.makedirs(folder, exist_ok=True)
-        image.save(os.path.join(folder, unique))
+        unique = save_uploaded_image(image, folder, unique)
 
         item = GalleryItem(
             filename=unique,

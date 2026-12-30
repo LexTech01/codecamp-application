@@ -12,6 +12,34 @@ from app.models.gallery import GalleryItem
 
 main_bp = Blueprint("main", __name__)
 
+_BLOG_FALLBACK_IMAGES = (
+    "images/image1.opt.jpg",
+    "images/hero-img4.opt.jpg",
+    "images/image3.opt.jpg",
+)
+
+
+def _blog_image_url(post, fallback_index=None):
+    """Return an uploaded cover or a stable optimized cover for older posts."""
+    _validate_image_filename(post)
+    if post.image_filename:
+        return url_for("main.uploaded_announcement_image", filename=post.image_filename)
+
+    title = (post.title or "").casefold()
+    title_images = (
+        ("welcome", _BLOG_FALLBACK_IMAGES[0]),
+        ("duration", _BLOG_FALLBACK_IMAGES[1]),
+        ("attendance", _BLOG_FALLBACK_IMAGES[1]),
+        ("aptitude", _BLOG_FALLBACK_IMAGES[2]),
+        ("assessment", _BLOG_FALLBACK_IMAGES[2]),
+    )
+    for keyword, image in title_images:
+        if keyword in title:
+            return url_for("static", filename=image)
+
+    index = fallback_index if fallback_index is not None else (post.id or 0)
+    return url_for("static", filename=_BLOG_FALLBACK_IMAGES[index % len(_BLOG_FALLBACK_IMAGES)])
+
 
 @main_bp.route("/media/uploads/<path:filename>")
 def uploaded_announcement_image(filename):
@@ -64,11 +92,7 @@ def _featured_blog_posts():
         .all()
     )
     for post in posts:
-        _validate_image_filename(post)
-        post.blog_image_url = (
-            url_for("main.uploaded_announcement_image", filename=post.image_filename)
-            if post.image_filename else None
-        )
+        post.blog_image_url = _blog_image_url(post)
     return posts
 
 
@@ -104,11 +128,7 @@ def blog_detail(id):
     if featured_post is not None:
         post_image_url = featured_post.blog_image_url
     else:
-        _validate_image_filename(post)
-        post_image_url = (
-            url_for("main.uploaded_announcement_image", filename=post.image_filename)
-            if post.image_filename else None
-        )
+        post_image_url = _blog_image_url(post)
     all_posts = (
         Announcement.query
         .filter(Announcement.id != id)
@@ -117,11 +137,7 @@ def blog_detail(id):
     )
     featured_images = {item.id: item.blog_image_url for item in featured_posts}
     for p in all_posts:
-        _validate_image_filename(p)
-        p.blog_image_url = featured_images.get(p.id) or (
-            url_for("main.uploaded_announcement_image", filename=p.image_filename)
-            if p.image_filename else None
-        )
+        p.blog_image_url = featured_images.get(p.id) or _blog_image_url(p)
     read_time = max(1, math.ceil(len(post.content.split()) / 200))
     return render_template(
         "blog/detail.html",

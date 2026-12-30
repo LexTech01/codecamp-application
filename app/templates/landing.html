@@ -4,7 +4,7 @@ block extra_css %}
   rel="stylesheet"
   href="{{ url_for('static', filename='css/landing.css', v='6') }}"
 />
-<link rel="preload" as="image" href="{{ url_for('static', filename='images/image1.jpeg') }}" fetchpriority="high" />
+<link rel="preload" as="image" href="{{ url_for('static', filename='images/image1.opt.jpg') }}" fetchpriority="high" />
 {% endblock %}
 {% block post_responsive_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/landing-mobile-hero.css', v='7') }}" />
@@ -161,35 +161,35 @@ block extra_css %}
           <div class="skewed-bg"></div>
           <div class="skewed-bg skew1"></div>
           <img
-            src="{{ url_for('static', filename='images/image1.jpeg') }}"
+            src="{{ url_for('static', filename='images/image1.opt.jpg') }}"
             class="slide active"
             alt="Cellusys CodeCamp students"
             fetchpriority="high"
             decoding="async"
           />
           <img
-            src="{{ url_for('static', filename='images/image2.jpeg') }}"
+            src="{{ url_for('static', filename='images/image2.opt.jpg') }}"
             class="slide"
             alt="Cellusys CodeCamp students"
             loading="lazy"
             decoding="async"
           />
           <img
-            src="{{ url_for('static', filename='images/image3.jpeg') }}"
+            src="{{ url_for('static', filename='images/image3.opt.jpg') }}"
             class="slide"
             alt="Cellusys CodeCamp students"
             loading="lazy"
             decoding="async"
           />
           <img
-            src="{{ url_for('static', filename='images/hero-img3.JPG') }}"
+            src="{{ url_for('static', filename='images/hero-img3.opt.jpg') }}"
             class="slide"
             alt="Cellusys CodeCamp students"
             loading="lazy"
             decoding="async"
           />
           <img
-            src="{{ url_for('static', filename='images/hero-img4.jpeg') }}"
+            src="{{ url_for('static', filename='images/hero-img4.opt.jpg') }}"
             class="slide"
             alt="Cellusys CodeCamp students"
             loading="lazy"
@@ -319,7 +319,7 @@ block extra_css %}
             >
               <img
                 class="prog-bg"
-                src="{{url_for('static', filename='images/programs/software.jpg')}}"
+                src="{{url_for('static', filename='images/programs/software.opt.jpg')}}"
                 alt="Developer typing code on a laptop"
               />
               <span class="prog-icon" aria-hidden="true"
@@ -352,7 +352,7 @@ block extra_css %}
             >
               <img
                 class="prog-bg"
-                src="{{url_for('static', filename='images/programs/networking.jpg')}}"
+                src="{{url_for('static', filename='images/programs/networking.opt.jpg')}}"
                 alt="Network cables connected to a server rack"
               />
               <span class="prog-icon" aria-hidden="true"
@@ -486,7 +486,7 @@ block extra_css %}
         <img
           class="team-photo"
           {% if photo %}
-          src="{{ url_for('static', filename='images/team/' ~ photo) }}"
+          src="{{ url_for('static', filename='images/team/' ~ photo.rsplit('.', 1)[0] ~ '.opt.jpg') }}"
           {% else %}
           src="{{ url_for('static', filename='images/default-avatar.svg') }}"
           {% endif %}
