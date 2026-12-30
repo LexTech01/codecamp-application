@@ -125,43 +125,98 @@ def test_landing_shows_latest_gallery_images(app, client):
     assert "/media/gallery/g0.png" in html
 
 
-def test_featured_blog_posts_use_distinct_gallery_images(app, client):
-    with app.app_context():
-        now = datetime.now(timezone.utc)
-        for index in range(3):
+def test_blog_posts_keep_own_images_when_gallery_changes(app, client):
+    upload_folder = app.config["UPLOAD_FOLDER"]
+    os.makedirs(upload_folder, exist_ok=True)
+    filenames = [f"blog-own-{index}.jpg" for index in range(3)]
+    paths = []
+
+    try:
+        with app.app_context():
+            now = datetime.now(timezone.utc)
             db.session.add(GalleryItem(
-                filename=f"blog-gallery-{index}.jpg",
-                alt=f"Blog image {index}",
+                filename="original-gallery.jpg",
+                alt="Original gallery image",
                 category="events",
-                created_at=now - timedelta(minutes=index),
+                created_at=now,
             ))
-            db.session.add(Announcement(
-                title=f"Blog post {index}",
-                content=f"Content for post {index}",
-                created_at=now - timedelta(days=index),
-            ))
+            for index, filename in enumerate(filenames):
+                path = os.path.join(upload_folder, filename)
+                paths.append(path)
+                with open(path, "wb") as image_file:
+                    image_file.write(b"blog image")
+                db.session.add(Announcement(
+                    title=f"Blog post {index}",
+                    content=f"Content for post {index}",
+                    image_filename=filename,
+                    created_at=now - timedelta(days=index),
+                ))
+            db.session.commit()
+            posts = Announcement.query.order_by(
+                Announcement.is_pinned.desc(), Announcement.created_at.desc()
+            ).all()
+            post_ids = [post.id for post in posts]
+
+            for index in range(3):
+                db.session.add(GalleryItem(
+                    filename=f"new-gallery-{index}.jpg",
+                    alt=f"New gallery image {index}",
+                    category="events",
+                    created_at=now + timedelta(minutes=index + 1),
+                ))
+            db.session.commit()
+
+        landing = client.get("/")
+        assert landing.status_code == 200
+        landing_html = landing.get_data(as_text=True)
+        blog_section = landing_html.split('<section id="blog">', 1)[1].split(
+            '<section class="gallery-section">', 1
+        )[0]
+        for filename in filenames:
+            assert f"/media/uploads/{filename}" in blog_section
+        assert "/media/gallery/" not in blog_section
+
+        for index, post_id in enumerate(post_ids):
+            detail = client.get(f"/blog/{post_id}")
+            assert detail.status_code == 200
+            detail_html = detail.get_data(as_text=True)
+            assert (
+                f"background-image: url('/media/uploads/{filenames[index]}')"
+                in detail_html
+            )
+            for filename in filenames:
+                assert f"/media/uploads/{filename}" in detail_html
+            assert "/media/gallery/" not in detail_html
+    finally:
+        for path in paths:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+
+def test_blog_without_image_uses_fixed_fallback_not_gallery(app, client):
+    with app.app_context():
+        db.session.add(Announcement(
+            title="Post without an image",
+            content="This post should use the fixed blog fallback.",
+        ))
+        db.session.add(GalleryItem(
+            filename="newest-gallery.jpg",
+            alt="Newest gallery image",
+            category="events",
+        ))
         db.session.commit()
-        posts = Announcement.query.order_by(
-            Announcement.is_pinned.desc(), Announcement.created_at.desc()
-        ).all()
-        post_ids = [post.id for post in posts]
+        post_id = Announcement.query.first().id
 
     landing = client.get("/")
     assert landing.status_code == 200
-    landing_html = landing.get_data(as_text=True)
-    blog_section = landing_html.split('<section id="blog">', 1)[1].split(
-        '<section class="gallery-section">', 1
-    )[0]
-    blog_image_urls = [
-        f"/media/gallery/blog-gallery-{index}.jpg" for index in range(3)
-    ]
-    assert all(url in blog_section for url in blog_image_urls)
-    assert blog_section.count("/media/gallery/blog-gallery-") == 3
+    blog_section = landing.get_data(as_text=True).split(
+        '<section id="blog">', 1
+    )[1].split('<section class="gallery-section">', 1)[0]
+    assert "/static/images/image2.jpeg" in blog_section
+    assert "/media/gallery/" not in blog_section
 
-    for index, post_id in enumerate(post_ids):
-        detail = client.get(f"/blog/{post_id}")
-        assert detail.status_code == 200
-        assert (
-            f"background-image: url('/media/gallery/blog-gallery-{index}.jpg')"
-            in detail.get_data(as_text=True)
-        )
+    detail = client.get(f"/blog/{post_id}")
+    assert detail.status_code == 200
+    assert 'class="blog-hero blog-hero-gradient"' in detail.get_data(as_text=True)

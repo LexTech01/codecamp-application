@@ -4,6 +4,7 @@ block extra_css %}
   rel="stylesheet"
   href="{{ url_for('static', filename='css/landing.css', v='6') }}"
 />
+<link rel="preload" as="image" href="{{ url_for('static', filename='images/image1.jpeg') }}" fetchpriority="high" />
 {% endblock %}
 {% block post_responsive_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/landing-mobile-hero.css', v='7') }}" />
@@ -163,26 +164,36 @@ block extra_css %}
             src="{{ url_for('static', filename='images/image1.jpeg') }}"
             class="slide active"
             alt="Cellusys CodeCamp students"
+            fetchpriority="high"
+            decoding="async"
           />
           <img
             src="{{ url_for('static', filename='images/image2.jpeg') }}"
             class="slide"
             alt="Cellusys CodeCamp students"
+            loading="lazy"
+            decoding="async"
           />
           <img
             src="{{ url_for('static', filename='images/image3.jpeg') }}"
             class="slide"
             alt="Cellusys CodeCamp students"
+            loading="lazy"
+            decoding="async"
           />
           <img
             src="{{ url_for('static', filename='images/hero-img3.JPG') }}"
             class="slide"
             alt="Cellusys CodeCamp students"
+            loading="lazy"
+            decoding="async"
           />
           <img
             src="{{ url_for('static', filename='images/hero-img4.jpeg') }}"
             class="slide"
             alt="Cellusys CodeCamp students"
+            loading="lazy"
+            decoding="async"
           />
         </div>
       </div>
@@ -480,6 +491,10 @@ block extra_css %}
           src="{{ url_for('static', filename='images/default-avatar.svg') }}"
           {% endif %}
           alt="{{ name }}"
+          width="88"
+          height="88"
+          loading="lazy"
+          decoding="async"
           data-fallback-image="{{ url_for('static', filename='images/default-avatar.svg') }}"
         />
         <h3>{{ name }}</h3>
@@ -497,7 +512,14 @@ block extra_css %}
     <div class="images">
       {% for img in gallery %}
       <figure class="gallery-photo">
-        <img src="{{ img.file }}" alt="{{ img.alt }}" />
+        <img
+          src="{{ img.file }}"
+          alt="{{ img.alt }}"
+          loading="lazy"
+          decoding="async"
+          width="600"
+          height="400"
+        />
       </figure>
       {% endfor %}
     </div>

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -e
+export FLASK_ENV=production
+export FLASK_DEBUG=0
 PORT="${PORT:-8000}"
 
 CELERY_PID=""

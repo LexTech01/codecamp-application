@@ -63,29 +63,12 @@ def _featured_blog_posts():
         .limit(3)
         .all()
     )
-    gallery_items = GalleryItem.query.order_by(GalleryItem.created_at.desc()).all()
-    gallery_filenames = []
-    seen_filenames = set()
-    for item in gallery_items:
-        if item.filename not in seen_filenames:
-            gallery_filenames.append(item.filename)
-            seen_filenames.add(item.filename)
-        if len(gallery_filenames) == len(posts):
-            break
-
-    for index, post in enumerate(posts):
-        if index < len(gallery_filenames):
-            post.blog_image_url = url_for(
-                "main.gallery_image", filename=gallery_filenames[index]
-            )
-        elif post.image_filename:
-            _validate_image_filename(post)
-            post.blog_image_url = (
-                url_for("main.uploaded_announcement_image", filename=post.image_filename)
-                if post.image_filename else None
-            )
-        else:
-            post.blog_image_url = None
+    for post in posts:
+        _validate_image_filename(post)
+        post.blog_image_url = (
+            url_for("main.uploaded_announcement_image", filename=post.image_filename)
+            if post.image_filename else None
+        )
     return posts
 
 
