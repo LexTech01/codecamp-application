@@ -1,6 +1,6 @@
 """Applicant management routes."""
 from datetime import datetime, timedelta, timezone
-from flask import render_template, redirect, url_for, flash, request, Response
+from flask import current_app, render_template, redirect, url_for, flash, request, Response
 from flask_login import login_required, current_user
 from sqlalchemy.orm.exc import StaleDataError
 from app import db
@@ -164,7 +164,42 @@ def applicants():
         stage=stage,
         group_label=pipeline.KANBAN_LABELS.get(group, ""),
         stage_label=pipeline.status_label(stage) if stage else "",
+        google_sheets_ready=(
+            current_app.config.get("GOOGLE_SHEETS_ENABLED")
+            and bool(current_app.config.get("GOOGLE_SHEETS_SPREADSHEET_ID"))
+            and bool(
+                current_app.config.get("GOOGLE_SHEETS_CREDENTIALS_JSON")
+                or current_app.config.get("GOOGLE_SHEETS_CREDENTIALS_FILE")
+            )
+        ),
     )
+
+
+@admin_bp.route("/applicants/sync-google-sheet", methods=["POST"])
+@login_required
+@admin_required
+def sync_google_sheet():
+    """Queue a protected, admin-only full sync of submitted applicants."""
+    if not current_app.config.get("GOOGLE_SHEETS_ENABLED"):
+        flash("Google Sheets sync is turned off. Enable it in the app settings first.", "error")
+        return redirect(url_for("admin.applicants"))
+    if not current_app.config.get("GOOGLE_SHEETS_SPREADSHEET_ID") or not (
+        current_app.config.get("GOOGLE_SHEETS_CREDENTIALS_JSON")
+        or current_app.config.get("GOOGLE_SHEETS_CREDENTIALS_FILE")
+    ):
+        flash("Google Sheets is missing its spreadsheet or service account settings.", "error")
+        return redirect(url_for("admin.applicants"))
+
+    try:
+        from app.tasks.sheets import sync_all_applications_task
+
+        sync_all_applications_task.delay()
+    except Exception:
+        current_app.logger.exception("Could not queue admin Google Sheets backfill")
+        flash("Could not start the Google Sheets sync. Please try again later.", "error")
+    else:
+        flash("Google Sheets sync started. It will update the Applicants tab in the background.", "success")
+    return redirect(url_for("admin.applicants"))
 
 
 @admin_bp.route("/applicants/<int:app_id>")

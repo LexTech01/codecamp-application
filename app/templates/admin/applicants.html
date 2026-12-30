@@ -7,6 +7,21 @@
   <p>{{ pagination.total }} applicant{% if pagination.total != 1 %}s{% endif %}{% if program_label %} in <strong>{{ program_label }}</strong>{% endif %}{% if group %} · <strong>{{ group_label }}</strong>{% elif stage %} · <strong>{{ stage_label }}</strong>{% endif %}{% if q %} · matching "<strong>{{ q }}</strong>"{% endif %}</p>
 </div>
 
+<section class="card" style="margin-bottom:24px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap" aria-labelledby="sheets-sync-title">
+  <div>
+    <h2 id="sheets-sync-title" style="margin:0 0 5px;font-size:1rem">Google Sheets applicant records</h2>
+    <p style="margin:0;color:var(--text-muted);font-size:0.88rem">Sync all submitted applications to the Applicants tab. Existing sheet rows are refreshed from the application records.</p>
+  </div>
+  {% if google_sheets_ready %}
+  <form method="POST" action="{{ url_for('admin.sync_google_sheet') }}" onsubmit="return confirm('Start a full sync of submitted applications to the Applicants tab?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary">Sync all applicants</button>
+  </form>
+  {% else %}
+  <span class="badge badge-muted">Sync not configured</span>
+  {% endif %}
+</section>
+
 <form method="GET" class="card admin-applicant-filters" style="margin-bottom:24px;padding:20px">
   <input type="hidden" name="program" value="{{ program }}">
   <input type="hidden" name="stage" value="{{ stage }}">

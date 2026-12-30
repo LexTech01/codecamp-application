@@ -186,3 +186,52 @@ def test_queue_application_sync_uses_retryable_task(app, monkeypatch):
 
     assert queued == [123]
 
+
+def test_admin_can_queue_full_sheet_sync(app, client, monkeypatch):
+    admin = User(email="sheets.admin@example.com", first_name="Sheet", last_name="Admin", role="admin")
+    admin.set_password("password")
+    with app.app_context():
+        db.session.add(admin)
+        db.session.commit()
+        admin_id = admin.id
+    with client.session_transaction() as session:
+        session["_user_id"] = str(admin_id)
+        session["_fresh"] = True
+        session["_sess_v"] = 1
+
+    app.config.update(
+        GOOGLE_SHEETS_ENABLED=True,
+        GOOGLE_SHEETS_SPREADSHEET_ID="sheet-id",
+        GOOGLE_SHEETS_CREDENTIALS_JSON='{"type":"service_account"}',
+    )
+    queued = []
+    monkeypatch.setattr(
+        "app.tasks.sheets.sync_all_applications_task.delay",
+        lambda: queued.append(True),
+    )
+
+    response = client.post("/admin/applicants/sync-google-sheet")
+
+    assert response.status_code == 302
+    assert queued == [True]
+    with client.session_transaction() as session:
+        assert any("sync started" in message.lower() for _category, message in session.get("_flashes", []))
+
+
+def test_admin_sheet_sync_rejects_missing_configuration(app, client):
+    admin = User(email="sheets.unconfigured@example.com", first_name="Sheet", last_name="Admin", role="admin")
+    admin.set_password("password")
+    with app.app_context():
+        db.session.add(admin)
+        db.session.commit()
+        admin_id = admin.id
+    with client.session_transaction() as session:
+        session["_user_id"] = str(admin_id)
+        session["_fresh"] = True
+        session["_sess_v"] = 1
+
+    response = client.post("/admin/applicants/sync-google-sheet")
+
+    assert response.status_code == 302
+    assert "sync-google-sheet" not in response.location
+
