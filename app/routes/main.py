@@ -42,6 +42,7 @@ def _blog_image_url(post, fallback_index=None):
 
 
 @main_bp.route("/media/uploads/<path:filename>")
+@limiter.exempt
 def uploaded_announcement_image(filename):
     upload_folder = current_app.config["UPLOAD_FOLDER"]
     if os.path.isfile(os.path.join(upload_folder, filename)):
@@ -52,6 +53,7 @@ def uploaded_announcement_image(filename):
 
 
 @main_bp.route("/media/gallery/<path:filename>")
+@limiter.exempt
 def gallery_image(filename):
     # Gallery rows can reference either uploaded files or the original bundled
     # assets. Keep both the gallery directory and the legacy images directory

@@ -114,6 +114,15 @@ def test_seeded_gallery_assets_remain_available(app, client):
     assert response.mimetype == "image/jpeg"
 
 
+def test_gallery_images_are_not_blocked_by_site_rate_limit(app, client):
+    app.config["RATELIMIT_DEFAULT"] = "1 per day"
+
+    for _ in range(3):
+        response = client.get("/media/gallery/hero-img4.jpeg")
+        assert response.status_code == 200
+        assert response.mimetype == "image/jpeg"
+
+
 def test_landing_shows_latest_gallery_images(app, client):
     with app.app_context():
         for i in range(6):
