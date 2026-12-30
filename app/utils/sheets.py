@@ -1,169 +1,154 @@
-"""Google Sheets sync for applicants who pass the aptitude test.
-
-Best-effort by design: a Sheets outage or misconfiguration must never break
-the assessment flow. The row is built synchronously (pure Python, no I/O) and
-pushed in a daemon thread, so the API response is not delayed by the network.
-
-Row semantics: one row per applicant, keyed by Email. Existing rows are
-updated in place, missing rows are appended. Headers are written automatically
-when the sheet is empty.
-"""
+"""Google Sheets mirror for submitted applicants and recruitment progress."""
 import json
 import logging
 import os
-import threading
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 
 from flask import current_app
 
 log = logging.getLogger("cellusys.sheets")
 
 SHEET_HEADERS = [
-    "User ID",
-    "Email",
-    "First name",
-    "Last name",
-    "Phone / WhatsApp",
-    "Date of birth",
-    "Age",
-    "Gender",
-    "Country",
-    "City",
-    "Campus location",
-    "Course applying for",
-    "Referral code",
-    "Referral source",
-    "Previous student",
-    "Previous course",
-    "Previous cohort",
-    "Current status",
-    "Profession",
-    "Institution",
-    "Can commit",
-    "Education level",
-    "Motivation",
-    "Pipeline stage",
-    "Test score",
-    "Passed",
-    "Submitted at",
-    "Updated at",
-    "Last synced",
+    "Application ID", "First Name", "Last Name", "Email", "WhatsApp Number",
+    "Date of Birth", "Age", "Gender", "City", "Country", "Referral Source",
+    "Campus", "Course", "Referral Code", "Previous Student", "Previous Course",
+    "Previous Cohort", "Current Status", "Profession", "Institution",
+    "Why Cellusys", "Career Goals", "Can Commit", "Application Stage",
+    "Application Submitted At", "Application Updated At", "Assessment Name",
+    "Exam Score (%)", "Exam Result", "Exam Completed At", "Exam Attempt Count",
+    "Booking ID", "Interview Status", "Interview Date", "Start Time", "End Time",
+    "Interview Decision", "Interview Updated At",
 ]
-EMAIL_HEADER = "Email"
-_EMAIL_COL_INDEX = SHEET_HEADERS.index(EMAIL_HEADER)
 _SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
-
 _client = None
-_client_lock = threading.Lock()
 
 
-def _fmt_dt(value):
-    """Format a datetime as a UTC string for the sheet ('' when unset)."""
+def _format_datetime(value):
     if value is None:
         return ""
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    return value.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+
+def _format_time(value):
+    return value.strftime("%I:%M %p") if isinstance(value, time) else ""
+
+
+def application_sheet_row(app_record):
+    """Return one complete, stable-width sheet row for a submitted application."""
+    from app.models.assessment import TestAttempt
+    from app.models.interview import InterviewBooking
+
+    user = app_record.user
+    attempt = (
+        TestAttempt.query.filter_by(user_id=app_record.user_id)
+        .filter(TestAttempt.completed_at.isnot(None))
+        .order_by(TestAttempt.completed_at.desc(), TestAttempt.id.desc())
+        .first()
+    )
+    booking = (
+        InterviewBooking.query.filter_by(user_id=app_record.user_id)
+        .order_by(InterviewBooking.updated_at.desc(), InterviewBooking.id.desc())
+        .first()
+    )
+    assessment_name = attempt.assessment.title if attempt and attempt.assessment else ""
+    exam_result = "Not taken" if attempt is None else ("Passed" if attempt.passed else "Failed")
+    interview_status = booking.status.title() if booking else "Not scheduled"
+    interview_decision = ""
+    if booking and booking.status == "completed":
+        if app_record.pipeline_stage == "accepted":
+            interview_decision = "Passed"
+        elif app_record.pipeline_stage == "rejected":
+            interview_decision = "Failed"
+    slot = booking.slot if booking else None
+
+    return [
+        app_record.id,
+        user.first_name or "", user.last_name or "", user.email or "", user.phone or "",
+        app_record.date_of_birth or "", app_record.age if app_record.age is not None else "",
+        app_record.gender or "", app_record.city or "", app_record.country or "",
+        app_record.referral_source or "", app_record.campus_location or "",
+        app_record.field_of_study or "", app_record.referral_code or "",
+        app_record.previous_student or "", app_record.previous_course or "",
+        app_record.previous_cohort or "", app_record.current_status or "",
+        app_record.profession or "", app_record.institution or "", app_record.why_cellusys or "",
+        app_record.career_goals or "",
+        ("Yes" if app_record.can_commit else "No") if app_record.can_commit is not None else "",
+        app_record.pipeline_stage or "", _format_datetime(app_record.submitted_at),
+        _format_datetime(app_record.updated_at), assessment_name,
+        attempt.score if attempt and attempt.score is not None else "", exam_result,
+        _format_datetime(attempt.completed_at) if attempt else "",
+        app_record.test_attempts or 0, booking.id if booking else "", interview_status,
+        slot.slot_date.isoformat() if slot and slot.slot_date else "",
+        _format_time(slot.start_time) if slot else "", _format_time(slot.end_time) if slot else "",
+        interview_decision, _format_datetime(booking.updated_at) if booking else "",
+    ]
 
 
 def _load_credentials_info():
-    """Return the service-account JSON as a dict from env/file config."""
     raw = current_app.config.get("GOOGLE_SHEETS_CREDENTIALS_JSON", "")
     if raw:
         try:
             return json.loads(raw)
         except (TypeError, ValueError) as exc:
-            log.error("GOOGLE_SHEETS_CREDENTIALS_JSON is not valid JSON: %s", exc)
+            log.error("Google Sheets credentials are invalid JSON: %s", exc)
             return None
     path = current_app.config.get("GOOGLE_SHEETS_CREDENTIALS_FILE", "")
     if path and os.path.exists(path):
         try:
-            with open(path, "r", encoding="utf-8") as fh:
-                return json.load(fh)
+            with open(path, "r", encoding="utf-8") as handle:
+                return json.load(handle)
         except (OSError, ValueError) as exc:
-            log.error("Could not read service account file %s: %s", path, exc)
-            return None
-    log.error("No Google Sheets credentials configured (JSON or file).")
+            log.error("Could not read Google Sheets credentials file: %s", exc)
+    log.error("Google Sheets credentials are not configured.")
     return None
 
 
-def _get_client():
-    """Lazily create (once) a thread-safe, authenticated gspread client.
-
-    The session must be an AuthorizedSession: gspread uses a custom session
-    verbatim (skipping its own authorize step), so passing a plain
-    requests.Session would send every request WITHOUT an access token.
-    """
-    global _client
-    if _client is not None:
-        return _client
-    with _client_lock:
-        if _client is not None:
-            return _client
-        try:
-            from google.auth.transport.requests import AuthorizedSession
-            from google.oauth2.service_account import Credentials
-            import gspread
-            import requests
-
-            info = _load_credentials_info()
-            if not info:
-                return None
-            scoped = Credentials.from_service_account_info(info, scopes=_SCOPES)
-            session = AuthorizedSession(scoped)
-            session.mount(
-                "https://",
-                requests.adapters.HTTPAdapter(
-                    pool_connections=4,
-                    pool_maxsize=8,
-                    max_retries=requests.adapters.Retry(
-                        total=3,
-                        backoff_factor=0.5,
-                        status_forcelist=[429, 500, 502, 503, 504],
-                    ),
-                ),
-            )
-            _client = gspread.Client(auth=scoped, session=session)
-            _client.set_timeout((3.05, 30))
-            log.info("Google Sheets client initialized")
-        except Exception as exc:
-            log.error("Failed to initialize Google Sheets client: %s", exc)
-            _client = None
-    return _client
-
-
 def _get_worksheet():
-    """Open the configured spreadsheet and return the target worksheet."""
-    client = _get_client()
-    if client is None:
-        return None
+    global _client
+    if _client is None:
+        from google.auth.transport.requests import AuthorizedSession
+        from google.oauth2.service_account import Credentials
+        import gspread
+        import requests
+
+        info = _load_credentials_info()
+        if not info:
+            raise RuntimeError("Google Sheets credentials are not configured.")
+        credentials = Credentials.from_service_account_info(info, scopes=_SCOPES)
+        session = AuthorizedSession(credentials)
+        retry = requests.adapters.Retry(
+            total=4, backoff_factor=0.5, status_forcelist=[429, 500, 502, 503, 504],
+            allowed_methods=["GET", "POST", "PUT", "PATCH"],
+        )
+        session.mount("https://", requests.adapters.HTTPAdapter(max_retries=retry))
+        _client = gspread.Client(auth=credentials, session=session)
+        _client.set_timeout((3.05, 30))
+
     spreadsheet_id = current_app.config.get("GOOGLE_SHEETS_SPREADSHEET_ID", "")
     if not spreadsheet_id:
-        log.error("GOOGLE_SHEETS_SPREADSHEET_ID is not configured.")
-        return None
-    sh = client.open_by_key(spreadsheet_id)
+        raise RuntimeError("GOOGLE_SHEETS_SPREADSHEET_ID is not configured.")
+    spreadsheet = _client.open_by_key(spreadsheet_id)
     tab_name = current_app.config.get("GOOGLE_SHEETS_TAB", "")
-    if tab_name:
-        return sh.worksheet(tab_name)
-    return sh.sheet1
-
-
-def _ensure_header(tab, header_cells):
-    """Write headers when the sheet is empty or misaligned.
-
-    Returns (header list, wrote_header) where wrote_header is True only when
-    the headers were just written (meaning the batch-read email column from
-    before is stale and must not be used for the row lookup).
-    """
-    header = [str(c).strip() for c in (header_cells[0] if header_cells else [])]
-    if not header or header[0] != SHEET_HEADERS[0]:
-        tab.update(values=[SHEET_HEADERS], range_name="A1", value_input_option="RAW")
-        return SHEET_HEADERS, True
-    return header, False
+    if not tab_name:
+        worksheet = spreadsheet.sheet1
+    else:
+        try:
+            worksheet = spreadsheet.worksheet(tab_name)
+        except Exception as exc:
+            from gspread.exceptions import WorksheetNotFound
+            if not isinstance(exc, WorksheetNotFound):
+                raise
+            worksheet = spreadsheet.add_worksheet(
+                title=tab_name, rows="1000", cols=str(len(SHEET_HEADERS))
+            )
+    if worksheet.col_count < len(SHEET_HEADERS):
+        worksheet.resize(cols=len(SHEET_HEADERS))
+    return worksheet
 
 
 def _column_letter(index):
-    """1-based column index -> A1 notation letter (1 -> A, 26 -> Z, 27 -> AA)."""
     letter = ""
     while index:
         index, remainder = divmod(index - 1, 26)
@@ -171,104 +156,110 @@ def _column_letter(index):
     return letter
 
 
-def _upsert(tab, row):
-    """Update the applicant's row (matched by Email) or append a new one."""
-    email = row[_EMAIL_COL_INDEX]
-    if not email:
-        log.warning("Skipping Google Sheets sync: applicant has no email.")
-        return
+def _write_row(tab, row, application_id, user_id=None):
+    """Idempotently write one row, migrating the previous User ID schema in place."""
+    values = tab.get_all_values()
+    if not values:
+        tab.update(values=[SHEET_HEADERS], range_name="A1", value_input_option="RAW")
+        values = [SHEET_HEADERS]
+    header = [str(value).strip() for value in values[0]]
 
-    email_col = _EMAIL_COL_INDEX + 1
-    email_range = f"{_column_letter(email_col)}:{_column_letter(email_col)}"
-    values = tab.batch_get(["1:1", email_range])
-    header_cells = values[0] if values else []
-    header, header_written = _ensure_header(tab, header_cells)
+    if header != SHEET_HEADERS:
+        # Older releases used User ID and only included passed applicants.
+        # Rebuild the mirror from the database once so those rows are upgraded
+        # consistently and all existing submitted applications are included.
+        if "User ID" in header:
+            from app.models.application import Application
 
-    if EMAIL_HEADER in header:
-        email_col = header.index(EMAIL_HEADER) + 1
+            applications = Application.query.filter_by(is_submitted=True).order_by(Application.id).all()
+            matrix = [SHEET_HEADERS] + [application_sheet_row(app) for app in applications]
+            tab.update(values=matrix, range_name="A1", value_input_option="RAW")
+            if len(values) > len(matrix):
+                end_col = _column_letter(len(SHEET_HEADERS))
+                tab.batch_clear([f"A{len(matrix) + 1}:{end_col}{len(values)}"])
+            log.info("Migrated legacy Google Sheet with %s submitted applications", len(applications))
+            return
+        elif header and "Application ID" in header:
+            # Preserve a reordered header only when it contains all expected fields.
+            if set(SHEET_HEADERS).issubset(set(header)):
+                application_index = header.index("Application ID")
+                found = next(
+                    (idx for idx, old_row in enumerate(values[1:], start=2)
+                     if len(old_row) > application_index
+                     and str(old_row[application_index]).strip() == str(application_id)),
+                    None,
+                )
+                if found is not None:
+                    ordered_row = [row[SHEET_HEADERS.index(name)] for name in header]
+                    tab.update(values=[ordered_row], range_name=f"A{found}", value_input_option="RAW")
+                    return
+                # New records are written in the already-existing column order.
+                row = [row[SHEET_HEADERS.index(name)] for name in header]
+            else:
+                raise RuntimeError("Google Sheet has an unrecognized header layout; refusing to overwrite it.")
+        elif any(any(cell for cell in old_row) for old_row in values[1:]):
+            raise RuntimeError("Google Sheet has an unrecognized header layout; refusing to overwrite existing rows.")
+        else:
+            tab.update(values=[SHEET_HEADERS], range_name="A1", value_input_option="RAW")
 
-    if header_written:
-        email_values = [SHEET_HEADERS[email_col - 1]]
-    else:
-        email_rows = values[1] if len(values) > 1 else []
-        email_values = [r[0] if r else "" for r in email_rows]
-
-    row_idx = None
-    for idx, value in enumerate(email_values, start=1):
-        if value == email:
-            row_idx = idx
-            break
-
-    if row_idx is not None:
-        tab.update(values=[row], range_name=f"A{row_idx}", value_input_option="RAW")
-        log.info("Updated Google Sheets row %s for %s", row_idx, email)
+    app_id_index = SHEET_HEADERS.index("Application ID")
+    target_row = next(
+        (idx for idx, old_row in enumerate(values[1:], start=2)
+         if len(old_row) > app_id_index
+         and str(old_row[app_id_index]).strip() == str(application_id)),
+        None,
+    )
+    end_col = _column_letter(len(row))
+    if target_row is not None:
+        tab.update(values=[row], range_name=f"A{target_row}:{end_col}{target_row}", value_input_option="RAW")
     else:
         tab.append_row(values=row, value_input_option="RAW")
-        log.info("Appended Google Sheets row for %s", email)
 
 
-def _push_row(app, row):
-    """Run inside the app context in a background thread."""
-    with app.app_context():
-        try:
-            tab = _get_worksheet()
-            if tab is None:
-                return
-            _upsert(tab, row)
-        except Exception as exc:
-            log.error("Google Sheets sync failed: %s", exc)
+def sync_application_to_sheet(app_record):
+    """Synchronously write one submitted application to the configured sheet."""
+    if not app_record or not app_record.is_submitted:
+        return False
+    row = application_sheet_row(app_record)
+    _write_row(_get_worksheet(), row, app_record.id, app_record.user_id)
+    log.info("Synced application %s to Google Sheets", app_record.id)
+    return True
 
 
-def sync_passed_applicant(app_record, user, passed=True):
-    """Queue a best-effort background sync of a passed applicant's row.
+def sync_all_submitted_applications():
+    """Backfill the sheet once and reconcile all currently submitted applicants."""
+    from app.models.application import Application
 
-    Must be called inside a request/app context. Never raises.
-    """
+    tab = _get_worksheet()
+    applications = Application.query.filter_by(is_submitted=True).order_by(Application.id).all()
+    matrix = [SHEET_HEADERS] + [application_sheet_row(app) for app in applications]
+    old_rows = tab.get_all_values()
+    tab.update(values=matrix, range_name="A1", value_input_option="RAW")
+    if len(old_rows) > len(matrix):
+        end_col = _column_letter(len(SHEET_HEADERS))
+        tab.batch_clear([f"A{len(matrix) + 1}:{end_col}{len(old_rows)}"])
+    log.info("Reconciled %s submitted applications to Google Sheets", len(applications))
+    return len(applications)
+
+
+def queue_application_sync(application_id):
+    """Queue an idempotent background sync after the app transaction commits."""
     if not current_app.config.get("GOOGLE_SHEETS_ENABLED"):
-        return
+        return False
     if not current_app.config.get("GOOGLE_SHEETS_SPREADSHEET_ID"):
-        log.debug("Google Sheets sync skipped: spreadsheet ID not configured.")
-        return
+        log.warning("Google Sheets is enabled but the spreadsheet ID is missing.")
+        return False
+    if not (
+        current_app.config.get("GOOGLE_SHEETS_CREDENTIALS_JSON")
+        or current_app.config.get("GOOGLE_SHEETS_CREDENTIALS_FILE")
+    ):
+        log.warning("Google Sheets is enabled but service-account credentials are missing.")
+        return False
+    from app.tasks.sheets import sync_application_task
+
     try:
-        row = [
-            app_record.user_id,
-            user.email or "",
-            user.first_name or "",
-            user.last_name or "",
-            user.phone or "",
-            app_record.date_of_birth or "",
-            app_record.age or "",
-            app_record.gender or "",
-            app_record.country or "",
-            app_record.city or "",
-            app_record.campus_location or "",
-            app_record.field_of_study or "",
-            app_record.referral_code or "",
-            app_record.referral_source or "",
-            app_record.previous_student or "",
-            app_record.previous_course or "",
-            app_record.previous_cohort or "",
-            app_record.current_status or "",
-            app_record.profession or "",
-            app_record.institution or "",
-            "TRUE" if app_record.can_commit else "FALSE",
-            app_record.education_level or "",
-            app_record.motivation or "",
-            app_record.pipeline_stage or "",
-            app_record.test_score if app_record.test_score is not None else "",
-            "TRUE" if passed else "FALSE",
-            _fmt_dt(app_record.submitted_at),
-            _fmt_dt(app_record.updated_at),
-            _fmt_dt(datetime.now(timezone.utc)),
-        ]
-    except Exception as exc:
-        log.error(
-            "Failed to build Google Sheets row for user %s: %s",
-            getattr(user, "id", "?"), exc,
-        )
-        return
-    app = current_app._get_current_object()
-    threading.Thread(
-        target=_push_row, args=(app, row), name="sheets-sync", daemon=True
-    ).start()
-    log.debug("Queued Google Sheets sync for %s", user.email)
+        sync_application_task.delay(int(application_id))
+        return True
+    except Exception:
+        log.exception("Could not queue Google Sheets sync for application %s", application_id)
+        return False

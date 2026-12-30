@@ -14,6 +14,7 @@ from app.routes.admin import admin_bp
 from app.utils.decorators import admin_required
 from app.utils import outbox
 from app.utils.csv_export import build_export
+from app.utils.sheets import queue_application_sync
 
 UNSPECIFIED_PROGRAM = "__unspecified__"
 
@@ -207,6 +208,7 @@ def update_stage(app_id):
     outbox.log(current_user.id, "stage_update", f"App {app_id} -> {new_stage}")
     try:
         db.session.commit()
+        queue_application_sync(app_record.id)
         from app.utils.webpush import enqueue_push
         push_ids = [
             row.id

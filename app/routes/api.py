@@ -12,7 +12,7 @@ from app.models.notification import Notification
 from app.utils import outbox
 from app.utils.helpers import calculate_score
 from app.utils.email import send_mail
-from app.utils.sheets import sync_passed_applicant
+from app.utils.sheets import queue_application_sync
 from app.utils.webpush import enqueue_push
 from app.utils.webpush import endpoint_hash, is_push_configured, valid_push_endpoint
 from app.models.push_subscription import PushSubscription
@@ -350,8 +350,8 @@ def submit_assessment(assessment_id):
             f"Score: {score}% (Attempt {app_record.test_attempts if app_record else 1})",
         )
     db.session.commit()
-    if app_record and attempt.passed:
-        sync_passed_applicant(app_record, current_user, passed=True)
+    if app_record:
+        queue_application_sync(app_record.id)
 
     push_notification_ids = [
         notification.id
@@ -491,6 +491,8 @@ def book_interview():
     ))
     outbox.log(current_user.id, "interview_booked", f"Slot {slot_id}")
     db.session.commit()
+    if app_record:
+        queue_application_sync(app_record.id)
     enqueue_push([notice.id for notice in admin_notices] + [student_notification.id])
     send_mail(
         recipient=current_user.email,
@@ -552,6 +554,8 @@ def cancel_interview(booking_id):
         app_record.status = "test_completed"
         app_record.updated_at = datetime.now(timezone.utc)
     db.session.commit()
+    if app_record:
+        queue_application_sync(app_record.id)
     student_cancel_notice = outbox.notify(
         current_user.id,
         "Interview Cancelled",

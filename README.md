@@ -142,3 +142,27 @@ Images and video are sourced from the original Cellusys CodeCamp startup site (`
 ## Stack
 
 Flask, Jinja2, SQLAlchemy, Flask-Login, SQLite, Vanilla JS, Custom CSS (Poppins / Inter / Share Tech, Cellusys blue `#004AAD`)
+# Google Sheets applicant mirror
+
+The app can mirror each submitted application into one Google Sheets tab named
+`Applicants`. It updates the row when an application is edited, an exam attempt
+is completed, or an interview booking/status changes. `Application ID` is the
+row key. Google Sheets remains a read-only mirror of the app's database.
+
+To connect it in Render:
+
+1. Create a Google Cloud service account and enable the Google Sheets API.
+2. Create the destination spreadsheet and share it with the service account's
+   `client_email` as an Editor. The app will create the `Applicants` tab if it
+   does not exist.
+3. Add these Render environment variables: `GOOGLE_SHEETS_ENABLED=true`,
+   `GOOGLE_SHEETS_SPREADSHEET_ID` (the ID from the spreadsheet URL),
+   `GOOGLE_SHEETS_TAB=Applicants`, and `GOOGLE_SHEETS_CREDENTIALS_JSON`
+   (the complete service-account JSON). Keep the JSON only in the private
+   environment settings; do not commit it.
+4. After deployment, run `flask --app run.py sync-applicants-to-google-sheet`
+   once from the Render Shell to backfill and reconcile existing submitted
+   applications. Later changes sync through the Celery task queue with retries.
+
+The sheet includes date of birth and other application information, so share it
+only with staff who are allowed to see applicant records.

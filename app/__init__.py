@@ -248,6 +248,24 @@ def create_app(config_class=Config, config_override=None):
     def health():
         return jsonify({"status": "ok"})
 
+    @app.cli.command("sync-applicants-to-google-sheet")
+    def sync_applicants_to_google_sheet_command():
+        """Backfill/reconcile all submitted applicants in the configured sheet."""
+        import click
+        if not app.config.get("GOOGLE_SHEETS_SPREADSHEET_ID"):
+            raise click.ClickException("Set GOOGLE_SHEETS_SPREADSHEET_ID first.")
+        if not (
+            app.config.get("GOOGLE_SHEETS_CREDENTIALS_JSON")
+            or app.config.get("GOOGLE_SHEETS_CREDENTIALS_FILE")
+        ):
+            raise click.ClickException("Set Google Sheets service-account credentials first.")
+        from app.utils.sheets import sync_all_submitted_applications
+        try:
+            count = sync_all_submitted_applications()
+        except Exception as exc:
+            raise click.ClickException(f"Google Sheets sync failed: {exc}") from exc
+        click.echo(f"Synced {count} submitted applications.")
+
     return app
 
 

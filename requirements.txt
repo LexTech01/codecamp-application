@@ -40,4 +40,6 @@ alembic
 dnspython
 requests==2.34.2
 openpyxl==3.1.5
+gspread==6.2.1
+google-auth==2.63.7
 pytest

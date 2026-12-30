@@ -136,7 +136,7 @@ class Config:
     # Flask-Migrate
     FLASK_MIGRATE_LOCK_PATH = os.path.join(BASE_DIR, "instance", "migrate.lock")
 
-    # Google Sheets sync (optional — passed applicants are mirrored to a sheet)
+    # Google Sheets sync (optional — submitted applicants are mirrored to a sheet)
     GOOGLE_SHEETS_ENABLED = os.environ.get(
         "GOOGLE_SHEETS_ENABLED", "false"
     ).lower() in ("1", "true", "yes")

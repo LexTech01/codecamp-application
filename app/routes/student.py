@@ -21,6 +21,7 @@ from app.utils.helpers import parse_json_safe, resolve_assessment_image
 from app.utils.email import send_mail
 from app.utils.webpush import enqueue_push
 from app.pipeline import pipeline
+from app.utils.sheets import queue_application_sync
 
 student_bp = Blueprint("student", __name__)
 
@@ -82,6 +83,8 @@ def application():
         action = request.form.get("action")
         if action == "save_draft":
             _save_application_draft(app_record, request.form)
+            if app_record.is_submitted:
+                queue_application_sync(app_record.id)
             flash("Draft saved successfully.", "success")
             return redirect(url_for("student.application", step=app_record.current_step))
         if action == "submit":
@@ -131,6 +134,7 @@ def application():
                     push=True,
                 ))
             db.session.commit()
+            queue_application_sync(app_record.id)
             enqueue_push([notice.id for notice in admin_notices])
             if student_notice is not None:
                 enqueue_push([student_notice.id])
@@ -510,6 +514,8 @@ def profile():
 
         if changed:
             db.session.commit()
+            if app_record and app_record.is_submitted:
+                queue_application_sync(app_record.id)
             flash("Profile updated successfully.", "success")
         else:
             flash("No changes were made.", "info")
@@ -532,5 +538,8 @@ def confirm_email(token):
         user.session_version += 1  # force re-login on other sessions
     user.clear_email_confirm_token()
     db.session.commit()
+    app_record = Application.query.filter_by(user_id=user.id).first()
+    if app_record and app_record.is_submitted:
+        queue_application_sync(app_record.id)
     flash("Your email address has been updated.", "success")
     return redirect(url_for("student.profile"))

@@ -14,6 +14,7 @@ from app.routes.admin import admin_bp
 from app.routes.admin.applicants import _apply_stage_change
 from app.utils.decorators import admin_required
 from app.utils import outbox
+from app.utils.sheets import queue_application_sync
 from app.utils.email import send_mail
 
 
@@ -203,6 +204,8 @@ def update_booking(booking_id):
         outbox.log(current_user.id, "booking_decision", f"Booking {booking_id} -> {result}")
         try:
             db.session.commit()
+            if app_record:
+                queue_application_sync(app_record.id)
             from app.utils.webpush import enqueue_push
             push_ids = []
             if new_status == "approved":
@@ -268,6 +271,8 @@ def update_booking(booking_id):
     outbox.log(current_user.id, "booking_update", f"Booking {booking_id} -> {new_status}")
     try:
         db.session.commit()
+        if app_record:
+            queue_application_sync(app_record.id)
         from app.utils.webpush import enqueue_push
         push_ids = [
             row.id
