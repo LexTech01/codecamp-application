@@ -556,22 +556,9 @@ body {
 .prog-carousel-controls {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 20px;
   padding: 8px 4px 0;
-}
-
-.prog-carousel-count {
-  color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  font-variant-numeric: tabular-nums;
-}
-
-.prog-carousel-count [aria-hidden="true"] {
-  margin: 0 5px;
-  color: var(--accent-primary);
 }
 
 .prog-carousel-buttons {

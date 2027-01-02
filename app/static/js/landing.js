@@ -33,17 +33,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const slides = Array.from(carousel.querySelectorAll("[data-program-slide]"));
     const previousButton = carousel.querySelector("[data-program-prev]");
     const nextButton = carousel.querySelector("[data-program-next]");
-    const currentCount = carousel.querySelector("[data-program-current]");
-    const totalCount = carousel.querySelector("[data-program-total]");
-
     if (
       !viewport ||
       !track ||
       slides.length === 0 ||
       !previousButton ||
-      !nextButton ||
-      !currentCount ||
-      !totalCount
+      !nextButton
     ) {
       return;
     }
@@ -60,16 +55,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
       slides.forEach((slide, index) => {
         const title = slide.querySelector("h3")?.textContent.trim();
-        slide.setAttribute(
-          "aria-label",
-          `${index + 1} of ${slides.length}${title ? `: ${title}` : ""}`,
-        );
+        if (title) slide.setAttribute("aria-label", title);
         slide.setAttribute("aria-hidden", String(index !== activeIndex));
         slide.inert = index !== activeIndex;
       });
 
-      currentCount.textContent = String(activeIndex + 1).padStart(2, "0");
-      totalCount.textContent = String(slides.length).padStart(2, "0");
       previousButton.disabled = false;
       nextButton.disabled = false;
     };

@@ -603,6 +603,14 @@
     grid-auto-rows: clamp(140px, 28vw, 210px);
   }
 
+  .gallery-section .images {
+    padding: 0;
+  }
+
+  .gallery-section .gallery-photo:last-child {
+    grid-column: 1 / -1;
+  }
+
   .footer-inner {
     grid-template-columns: 1fr 1fr;
     gap: 28px 2rem;
